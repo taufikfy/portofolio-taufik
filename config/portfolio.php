@@ -1,0 +1,14 @@
+<?php
+
+return [
+    'name' => 'Moh. Taufik Febriansah',
+    'short_name' => 'Taufik',
+    'title' => 'Software & AI Engineer',
+    'subtitle' => 'Machine Learning & Applied AI',
+    'location' => 'Semarang, Indonesia',
+    'email' => 'mohtaufikfb923@gmail.com',
+    'phone_display' => '+62 8577 0149 657',
+    'whatsapp_url' => 'https://wa.me/6285770149657',
+    'linkedin_url' => 'https://www.linkedin.com/in/taufikfy',
+    'linkedin_label' => 'www.linkedin.com/in/taufikfy',
+];

@@ -1,0 +1,179 @@
+<!-- Key Data & AI Projects Section -->
+<section id="projects" class="projects-band">
+  <div class="container">
+    <h2 class="projects-headline">Key Data &amp; <em class="serif-italic">AI Projects</em></h2>
+
+    <div class="projects-subrow">
+      <p class="projects-desc">
+        Research, deep learning pipelines, and full-stack software solutions spanning medical imaging, facial recognition, and NLP.
+      </p>
+      <div class="projects-actions">
+        <div class="filter-pills" role="tablist" aria-label="Filter projects">
+          <button type="button" class="filter-pill active" data-filter="all">All</button>
+          <button type="button" class="filter-pill" data-filter="ai">AI &amp; ML</button>
+          <button type="button" class="filter-pill" data-filter="web">Web &amp; App</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="projects-grid">
+      @foreach($projects as $project)
+        <article
+          class="project-card"
+          data-category="{{ $project['filter'] }}"
+          data-project-id="{{ $project['id'] }}"
+          tabindex="0"
+          role="button"
+          aria-label="View {{ $project['title'] }} project details"
+        >
+          @switch($project['slug'])
+            @case('neurovision')
+              <div class="project-thumb thumb-neuro">
+                <div class="mini-browser dark-app">
+                  <div class="mini-nav">
+                    <span class="mini-logo white">NeuroVision AI</span>
+                    <span class="mini-cta-lime">Grad-CAM XAI</span>
+                  </div>
+                  <div class="neuro-grid">
+                    <div class="mri-scan">
+                      <div class="mri-brain">
+                        <div class="mri-heatmap"></div>
+                      </div>
+                      <span class="mri-cap">CLAHE + ResNet-50</span>
+                    </div>
+                    <div class="neuro-stats">
+                      <div class="n-row"><span>Prediction</span><strong class="lime-txt">Meningioma</strong></div>
+                      <div class="n-row"><span>Classes</span><strong>Multi-Class MRI</strong></div>
+                      <div class="n-row"><span>Backbone</span><strong>ResNet-50</strong></div>
+                      <div class="n-bar"><div style="width: 94%"></div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              @break
+
+            @case('medical-research')
+              <div class="project-thumb thumb-brello">
+                <div class="mini-browser light">
+                  <div class="mini-nav">
+                    <span class="mini-logo">MedXAI Lab</span>
+                    <div class="mini-links"><span>CT Scan</span><span>Mammography</span></div>
+                    <span class="mini-cta-blue">Research</span>
+                  </div>
+                  <div class="brello-center">
+                    <span class="brello-badge">Explainable Medical Imaging</span>
+                    <div class="brello-title">CT Scan &amp; Mammography<br/><span>Classification Pipeline</span></div>
+                    <div class="brello-cards">
+                      <div class="b-mini-card">
+                        <span class="dot blue"></span>
+                        <div><strong>ResNet-50</strong><small>CLAHE Enhanced</small></div>
+                      </div>
+                      <div class="b-mini-card">
+                        <span class="dot lime"></span>
+                        <div><strong>InceptionV3</strong><small>Grad-CAM Maps</small></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              @break
+
+            @case('silab')
+              <div class="project-thumb thumb-vault">
+                <div class="mini-browser emerald">
+                  <div class="vault-grid-bg"></div>
+                  <div class="mini-nav">
+                    <span class="mini-logo white">Silab Attendance</span>
+                    <span class="mini-cta-lime">DeepFace AI</span>
+                  </div>
+                  <div class="vault-body">
+                    <span class="vault-tag">UNISSULA INFORMATICS LAB</span>
+                    <div class="vault-title">Automated Facial<br/>Recognition Attendance</div>
+                    <div class="vault-terminal">
+                      <div class="term-row"><span class="t-dot"></span><span>deepface.verify()</span><span class="t-ok">MATCHED</span></div>
+                      <div class="term-row"><span class="t-dot"></span><span>db.attendance_sync</span><span class="t-ok">MIGRATED</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              @break
+
+            @case('remindme')
+              <div class="project-thumb thumb-lumina">
+                <div class="mini-browser dark-app">
+                  <div class="lumina-sidebar">
+                    <span class="l-brand">● RemindMe</span>
+                    <span class="l-item active">Planner</span>
+                    <span class="l-item">Courses</span>
+                    <span class="l-item">Schedule</span>
+                    <span class="l-item">Database</span>
+                  </div>
+                  <div class="lumina-main">
+                    <div class="lumina-header">
+                      <span>Student Task Board</span>
+                      <span class="l-pill">UI/UX + DB</span>
+                    </div>
+                    <div class="lumina-albums">
+                      <div class="album-tile a1"><span>AI Thesis<br/>Milestone</span></div>
+                      <div class="album-tile a2"><span>Data Mining<br/>Assignment</span></div>
+                      <div class="album-tile a3"><span>Web Dev<br/>Migration</span></div>
+                      <div class="album-tile a4"><span>Cloud Lab<br/>Sprint</span></div>
+                    </div>
+                    <div class="lumina-player">
+                      <span>✓ Sidebar Navigation &amp; DB Schema Synced</span>
+                      <div class="l-bar"><div></div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              @break
+
+            @case('bertopic')
+              <div class="project-thumb thumb-oasea">
+                <div class="mini-browser">
+                  <div class="mini-nav">
+                    <span class="mini-logo">EECSI 2024</span>
+                    <span class="mini-cta-dark">Co-Author</span>
+                  </div>
+                  <div class="pub-card-body">
+                    <span class="pub-eyebrow">PUBLISHED RESEARCH · SEPT 2024</span>
+                    <strong class="pub-title">Leveraging Transformer-Based Topic Modeling using BERTopic</strong>
+                    <span class="pub-sub">Publication Venue Recommendation System</span>
+                  </div>
+                  <div class="oasea-bottom">
+                    <div class="oasea-stat"><strong>BERTopic</strong><span>NLP Model</span></div>
+                    <div class="oasea-stat"><strong>EECSI</strong><span>Conference</span></div>
+                    <div class="oasea-stat"><strong>2024</strong><span>Published</span></div>
+                  </div>
+                </div>
+              </div>
+              @break
+
+            @default
+              <div class="project-thumb thumb-quietplace">
+                <div class="mini-browser forest">
+                  <div class="mini-nav">
+                    <span class="mini-logo white">Cloud &amp; Data</span>
+                    <span class="mini-cta-white">IDCamp · Intelligo</span>
+                  </div>
+                  <div class="vault-body">
+                    <span class="vault-tag">BOOTCAMP &amp; SCHOLARSHIP TRACKS</span>
+                    <div class="vault-title">Back-End APIs, SQL &amp;<br/>AWS Cloud Pipelines</div>
+                    <div class="vault-terminal">
+                      <div class="term-row"><span class="t-dot"></span><span>ml.kmeans_pipeline</span><span class="t-ok">TRAINED</span></div>
+                      <div class="term-row"><span class="t-dot"></span><span>aws.cloud_essentials</span><span class="t-ok">VERIFIED</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+          @endswitch
+
+          <div class="project-meta">
+            <h3>{{ $project['title'] }}</h3>
+            <span>{{ $project['subtitle'] }}</span>
+          </div>
+        </article>
+      @endforeach
+    </div>
+  </div>
+</section>
