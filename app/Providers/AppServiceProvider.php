@@ -18,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
     {
         if (
             (bool) env('FORCE_HTTPS', false) ||
+            (bool) env('VERCEL', false) ||
             ($this->app->isProduction() && str_starts_with((string) config('app.url'), 'https://'))
         ) {
             URL::forceScheme('https');

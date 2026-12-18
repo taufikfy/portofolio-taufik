@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "framework": null,
+  "functions": {
+    "api/index.php": {
+      "runtime": "vercel-php@0.8.0"
+    }
+  },
+  "routes": [
+    { "src": "/css/(.*)", "dest": "/public/css/$1" },
+    { "src": "/js/(.*)", "dest": "/public/js/$1" },
+    { "src": "/images/(.*)", "dest": "/public/images/$1" },
+    { "src": "/cv/(.*)", "dest": "/public/cv/$1" },
+    { "src": "/favicon.svg", "dest": "/public/favicon.svg" },
+    { "src": "/robots.txt", "dest": "/public/robots.txt" },
+    { "src": "/(.*)", "dest": "/api/index.php" }
+  ],
+  "env": {
+    "APP_NAME": "Taufik Portfolio",
+    "APP_ENV": "production",
+    "APP_DEBUG": "false",
+    "FORCE_HTTPS": "true",
+    "APP_CONFIG_CACHE": "/tmp/config.php",
+    "APP_EVENTS_CACHE": "/tmp/events.php",
+    "APP_PACKAGES_CACHE": "/tmp/packages.php",
+    "APP_ROUTES_CACHE": "/tmp/routes.php",
+    "APP_SERVICES_CACHE": "/tmp/services.php",
+    "VIEW_COMPILED_PATH": "/tmp/storage/framework/views",
+    "CACHE_STORE": "file",
+    "SESSION_DRIVER": "cookie",
+    "SESSION_SECURE_COOKIE": "true",
+    "QUEUE_CONNECTION": "sync",
+    "LOG_CHANNEL": "stderr",
+    "LOG_LEVEL": "warning",
+    "DB_CONNECTION": "pgsql",
+    "DB_SSLMODE": "require",
+    "PORTFOLIO_GITHUB_USERNAME": "taufikfy",
+    "MAIL_MAILER": "smtp",
+    "MAIL_SCHEME": "smtp",
+    "MAIL_HOST": "smtp.gmail.com",
+    "MAIL_PORT": "587",
+    "MAIL_USERNAME": "mohtaufikfb923@gmail.com",
+    "MAIL_FROM_ADDRESS": "mohtaufikfb923@gmail.com",
+    "MAIL_FROM_NAME": "Taufik Portfolio"
+  }
+}
