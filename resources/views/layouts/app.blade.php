@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ asset('css/portfolio.css') }}?v=21" />
+  <link rel="stylesheet" href="{{ asset('css/portfolio.css') }}?v=22" />
 </head>
 <body>
   @include('partials.navbar')
@@ -21,10 +21,13 @@
   @include('partials.footer')
   @include('partials.modals')
   @include('partials.command-palette')
+  @include('partials.ask-taufik-chat')
 
   @stack('scripts')
   <script src="{{ asset('js/portfolio.js') }}?v=22"></script>
   <script src="{{ asset('js/command-palette.js') }}?v=1"></script>
   <script src="{{ asset('js/gradcam-demo.js') }}?v=1"></script>
+  <script src="{{ asset('js/knowledgeBase.js') }}?v=1"></script>
+  <script src="{{ asset('js/ask-taufik-chat.js') }}?v=1"></script>
 </body>
 </html>
