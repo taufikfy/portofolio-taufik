@@ -532,71 +532,161 @@ a {
 /* =====================================================
    About Section
 ===================================================== */
-.about-grid {
+.about.section-pad {
+  padding: 88px 0 64px;
+}
+
+.about-top {
   display: grid;
-  grid-template-columns: 0.95fr 1.05fr;
+  grid-template-columns: 0.92fr 1.08fr;
   gap: 64px;
   align-items: start;
 }
 
 .about-heading-col .section-title {
-  max-width: 440px;
-}
-
-.about-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 24px;
-}
-
-.meta-chip {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink);
-  padding: 7px 14px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.68);
-  border: 1px solid var(--surface-border);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
-}
-
-.about-photo-card {
-  width: 100%;
-  max-width: 360px;
-  aspect-ratio: 768 / 810;
-  border-radius: 20px;
-  overflow: hidden;
-  padding-top: 16px;
-  background: radial-gradient(
-    circle at 50% 48%,
-    rgba(139, 200, 32, 0.36) 0%,
-    rgba(166, 206, 84, 0.2) 45%,
-    #dfe2de 82%
-  );
-  margin-bottom: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 20px 44px rgba(20, 22, 19, 0.08);
-}
-
-.about-portrait-svg,
-.about-custom-photo {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center bottom;
-  filter: brightness(1.06) contrast(1.03) saturate(1.05);
+  max-width: 470px;
 }
 
 .about-copy {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+  padding-top: 46px;
   color: var(--ink-muted);
   font-size: 14.5px;
+  line-height: 1.78;
+  text-wrap: pretty;
+}
+
+.about-copy .about-lead {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 450;
   line-height: 1.72;
-  text-align: justify;
-  text-justify: inter-word;
+}
+
+.about-bento {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 44px;
+}
+
+.about-metric-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--surface-muted);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--surface-border);
+  border-radius: 20px;
+  padding: 24px 26px;
+  transition: transform var(--transition), border-color var(--transition), background-color var(--transition), box-shadow var(--transition);
+}
+
+.about-metric-card:hover {
+  transform: translateY(-4px);
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(119, 182, 20, 0.42);
+  box-shadow: 0 18px 34px rgba(20, 22, 19, 0.06);
+}
+
+.about-metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.about-metric-tag {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-subtle);
+}
+
+.about-metric-crest {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  opacity: 0.85;
+}
+
+.about-metric-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-bright);
+  box-shadow: 0 0 0 4px rgba(139, 200, 32, 0.24);
+}
+
+.about-metric-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 2.6vw, 2.35rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
+.about-metric-unit {
+  font-size: 0.46em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink-subtle);
+  margin-left: 5px;
+}
+
+.about-metric-desc {
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--ink-muted);
+}
+
+.about-metric-desc strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.about-metric-card.is-accent {
+  background: var(--dark);
+  background-image: radial-gradient(circle at 88% 12%, rgba(139, 200, 32, 0.24) 0%, rgba(20, 22, 19, 0) 62%);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+}
+
+.about-metric-card.is-accent:hover {
+  background-color: #191c17;
+  border-color: rgba(163, 220, 52, 0.42);
+  box-shadow: 0 20px 38px rgba(20, 22, 19, 0.2);
+}
+
+.about-metric-card.is-accent .about-metric-tag {
+  color: #a6aba3;
+}
+
+.about-metric-card.is-accent .about-metric-value {
+  color: var(--white);
+}
+
+.about-metric-card.is-accent .about-metric-value .serif-italic {
+  color: var(--accent-bright);
+  font-size: 1.06em;
+}
+
+.about-metric-card.is-accent .about-metric-desc {
+  color: #a6aba3;
+}
+
+.about-metric-card.is-accent .about-metric-desc strong {
+  color: var(--white);
 }
 
 /* =====================================================
@@ -771,6 +861,26 @@ a {
 
 .project-card:hover .project-thumb {
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.42);
+}
+
+.project-thumb.thumb-custom-image {
+  padding: 0;
+  background: #1b1e19;
+}
+
+.project-custom-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.project-thumb.thumb-custom-auto {
+  background: #1b1e19;
+}
+
+.custom-auto-body {
+  justify-content: space-between;
 }
 
 .project-meta h3 {
@@ -1889,6 +1999,13 @@ a {
   color: var(--ink-subtle);
 }
 
+.modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .contact-form {
   display: flex;
   flex-direction: column;
@@ -1943,6 +2060,19 @@ a {
    Responsive Breakpoints
 ===================================================== */
 @media (max-width: 1024px) {
+  .about-top {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .about-heading-col .section-title {
+    max-width: 640px;
+  }
+
+  .about-copy {
+    padding-top: 0;
+  }
+
   .expertise-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -2008,10 +2138,23 @@ a {
     justify-content: center;
   }
 
-  .about-grid,
+  .about.section-pad {
+    padding: 64px 0 48px;
+  }
+
+  .about-top,
+  .about-bento,
   .faq-grid {
     grid-template-columns: 1fr;
-    gap: 32px;
+    gap: 20px;
+  }
+
+  .about-bento {
+    margin-top: 30px;
+  }
+
+  .about-metric-card {
+    padding: 22px;
   }
 
   .expertise-header,

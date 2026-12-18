@@ -1,8 +1,41 @@
 <?php
 
+use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\AdminExperienceController;
+use App\Http\Controllers\AdminProjectController;
+use App\Http\Controllers\AdminSkillController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\PortfolioController;
+use App\Http\Middleware\EnsurePortfolioAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PortfolioController::class, 'index'])->name('home');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', fn () => redirect()->route('admin.projects.index'))->name('index');
+    Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AdminAuthController::class, 'login'])->name('login.submit');
+
+    Route::middleware(EnsurePortfolioAdmin::class)->group(function () {
+        Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
+
+        Route::get('/projects', [AdminProjectController::class, 'index'])->name('projects.index');
+        Route::post('/projects', [AdminProjectController::class, 'store'])->name('projects.store');
+        Route::put('/projects/{id}', [AdminProjectController::class, 'update'])->name('projects.update');
+        Route::delete('/projects/{id}', [AdminProjectController::class, 'destroy'])->name('projects.destroy');
+        Route::post('/projects/{id}/move', [AdminProjectController::class, 'move'])->name('projects.move');
+
+        Route::get('/experiences', [AdminExperienceController::class, 'index'])->name('experiences.index');
+        Route::post('/experiences', [AdminExperienceController::class, 'store'])->name('experiences.store');
+        Route::put('/experiences/{id}', [AdminExperienceController::class, 'update'])->name('experiences.update');
+        Route::delete('/experiences/{id}', [AdminExperienceController::class, 'destroy'])->name('experiences.destroy');
+        Route::post('/experiences/{id}/move', [AdminExperienceController::class, 'move'])->name('experiences.move');
+
+        Route::get('/skills', [AdminSkillController::class, 'index'])->name('skills.index');
+        Route::post('/skills', [AdminSkillController::class, 'store'])->name('skills.store');
+        Route::put('/skills/{id}', [AdminSkillController::class, 'update'])->name('skills.update');
+        Route::delete('/skills/{id}', [AdminSkillController::class, 'destroy'])->name('skills.destroy');
+        Route::post('/skills/{id}/move', [AdminSkillController::class, 'move'])->name('skills.move');
+    });
+});

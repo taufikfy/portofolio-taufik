@@ -11,4 +11,5 @@ return [
     'whatsapp_url' => 'https://wa.me/6285770149657',
     'linkedin_url' => 'https://www.linkedin.com/in/taufikfy',
     'linkedin_label' => 'www.linkedin.com/in/taufikfy',
+    'admin_password' => env('PORTFOLIO_ADMIN_PASSWORD', 'taufik123'),
 ];

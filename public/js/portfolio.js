@@ -99,26 +99,56 @@
   const modalSummary = document.getElementById("modalSummary");
   const modalMetrics = document.getElementById("modalMetrics");
   const modalDeliverables = document.getElementById("modalDeliverables");
+  const modalProjectLink = document.getElementById("modalProjectLink");
   const modalInquireBtn = document.getElementById("modalInquireBtn");
 
-  const openProject = (index) => {
-    const item = projects[index];
+  const escapeHtml = (str) =>
+    String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const openProject = (projectId) => {
+    const item =
+      projects.find((p) => String(p.id) === String(projectId)) ||
+      projects[Number(projectId)];
     if (!item) return;
-    modalCategory.textContent = item.category;
-    modalTitle.textContent = item.title;
-    modalSummary.textContent = item.summary;
-    modalDeliverables.textContent = item.deliverables;
-    modalMetrics.innerHTML = item.metrics
-      .map(
-        (m) =>
-          `<div class="metric-box"><strong>${m.value}</strong><span>${m.label}</span></div>`
-      )
-      .join("");
+
+    modalCategory.textContent = item.category || item.subtitle || "";
+    modalTitle.textContent = item.title || "";
+    modalSummary.textContent = item.summary || "";
+    modalDeliverables.textContent = item.deliverables || "";
+
+    const metrics = Array.isArray(item.metrics) ? item.metrics : [];
+    if (metrics.length > 0) {
+      modalMetrics.classList.remove("hidden");
+      modalMetrics.innerHTML = metrics
+        .map(
+          (m) =>
+            `<div class="metric-box"><strong>${escapeHtml(m.value)}</strong><span>${escapeHtml(m.label)}</span></div>`
+        )
+        .join("");
+    } else {
+      modalMetrics.innerHTML = "";
+      modalMetrics.classList.add("hidden");
+    }
+
+    if (modalProjectLink) {
+      if (item.project_url) {
+        modalProjectLink.href = item.project_url;
+        modalProjectLink.classList.remove("hidden");
+      } else {
+        modalProjectLink.href = "#";
+        modalProjectLink.classList.add("hidden");
+      }
+    }
+
     projectModal.classList.remove("hidden");
   };
 
   projectCards.forEach((card) => {
-    const openHandler = () => openProject(Number(card.dataset.projectId));
+    const openHandler = () => openProject(card.dataset.projectId);
     card.addEventListener("click", openHandler);
     card.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -276,7 +306,6 @@
   const photoUploadInput = document.getElementById("photoUploadInput");
   const heroPortraitWrap = document.querySelector(".hero-portrait-wrap");
   const heroCustomPhoto = document.getElementById("heroCustomPhoto");
-  const aboutCustomPhoto = document.getElementById("aboutCustomPhoto");
 
   const triggerUpload = () => photoUploadInput?.click();
   swapPhotoBtn?.addEventListener("click", triggerUpload);
@@ -290,7 +319,6 @@
       const dataUrl = evt.target?.result;
       if (typeof dataUrl !== "string") return;
       if (heroCustomPhoto) heroCustomPhoto.src = dataUrl;
-      if (aboutCustomPhoto) aboutCustomPhoto.src = dataUrl;
     };
     reader.readAsDataURL(file);
   });

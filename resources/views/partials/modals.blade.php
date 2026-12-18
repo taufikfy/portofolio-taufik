@@ -8,7 +8,10 @@
     <div class="modal-metrics" id="modalMetrics"></div>
     <div class="modal-footer-row">
       <span id="modalDeliverables" class="modal-deliverables"></span>
-      <button type="button" id="modalInquireBtn" class="btn-dark-pill">Discuss Similar Project</button>
+      <div class="modal-actions">
+        <a id="modalProjectLink" href="#" target="_blank" rel="noreferrer" class="btn-outline-pill hidden">View Project ↗</a>
+        <button type="button" id="modalInquireBtn" class="btn-dark-pill">Discuss Similar Project</button>
+      </div>
     </div>
   </div>
 </div>
