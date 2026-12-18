@@ -11,12 +11,16 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PortfolioController::class, 'index'])->name('home');
 Route::get('/cv', [PortfolioController::class, 'cv'])->name('cv.download');
-Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+Route::post('/contact', [ContactController::class, 'store'])
+    ->middleware('throttle:5,10')
+    ->name('contact.store');
 
 Route::prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', fn () => redirect()->route('admin.projects.index'))->name('index');
+    Route::redirect('/', '/admin/projects')->name('index');
     Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AdminAuthController::class, 'login'])->name('login.submit');
+    Route::post('/login', [AdminAuthController::class, 'login'])
+        ->middleware('throttle:5,1')
+        ->name('login.submit');
 
     Route::middleware(EnsurePortfolioAdmin::class)->group(function () {
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');

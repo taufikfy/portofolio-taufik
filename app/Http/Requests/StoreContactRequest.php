@@ -17,6 +17,7 @@ class StoreContactRequest extends FormRequest
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:160'],
             'message' => ['required', 'string', 'min:10', 'max:2000'],
+            'website' => ['nullable', 'string', 'max:0'],
         ];
     }
 }

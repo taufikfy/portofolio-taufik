@@ -37,3 +37,39 @@ routes/web.php                      # Web & contact routes
    php artisan serve
    ```
 3. Open `http://127.0.0.1:8000` in your browser.
+
+## Production Deployment
+
+### 1. Required Production Environment Variables
+```env
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://your-domain.com
+APP_KEY=base64:... # generate via `php artisan key:generate --show`
+FORCE_HTTPS=true
+SESSION_SECURE_COOKIE=true
+LOG_CHANNEL=stderr
+LOG_LEVEL=warning
+PORTFOLIO_ADMIN_PASSWORD=your-strong-password
+DB_CONNECTION=pgsql
+DB_URL=postgresql://user:password@host:5432/dbname?sslmode=require
+DB_SSLMODE=require
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=mohtaufikfb923@gmail.com
+MAIL_PASSWORD=your-16-char-google-app-password
+MAIL_FROM_ADDRESS=mohtaufikfb923@gmail.com
+MAIL_FROM_NAME="Taufik Portfolio"
+```
+
+### 2. Deploy Options
+- **Render (Docker Blueprint):** Connect this repo on Render.com — `render.yaml` & `Dockerfile` are ready out of the box (health check at `/up`).
+- **Railway:** Connect this repo on Railway — auto-detects `Dockerfile` (or `nixpacks.toml`) and binds dynamically to `$PORT`.
+- **VPS / Shared Hosting (Nginx or Apache):** Point document root to `/public`, run `composer install --no-dev --optimize-autoloader`, then run:
+  ```bash
+  php artisan config:cache
+  php artisan route:cache
+  php artisan view:cache
+  ```

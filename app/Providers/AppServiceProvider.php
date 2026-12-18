@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\PostgresDatabase;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,6 +16,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (
+            (bool) env('FORCE_HTTPS', false) ||
+            ($this->app->isProduction() && str_starts_with((string) config('app.url'), 'https://'))
+        ) {
+            URL::forceScheme('https');
+        }
+
         View::composer('admin.*', function ($view) {
             $view->with('dbStatus', app(PostgresDatabase::class)->status());
         });

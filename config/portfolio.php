@@ -13,5 +13,7 @@ return [
     'linkedin_label' => 'www.linkedin.com/in/taufikfy',
     'github_username' => env('PORTFOLIO_GITHUB_USERNAME', 'taufikfy'),
     'github_url' => 'https://github.com/' . env('PORTFOLIO_GITHUB_USERNAME', 'taufikfy'),
-    'admin_password' => env('PORTFOLIO_ADMIN_PASSWORD', 'taufik123'),
+    'admin_password' => env('APP_ENV', 'local') === 'production'
+        ? (string) env('PORTFOLIO_ADMIN_PASSWORD', '')
+        : (string) env('PORTFOLIO_ADMIN_PASSWORD', 'taufik123'),
 ];

@@ -30,8 +30,7 @@ class AdminAuthController extends Controller
 
         if ($expected === '' || ! hash_equals($expected, $provided)) {
             return back()
-                ->withInput()
-                ->withErrors(['password' => 'Password admin salah. Cek PORTFOLIO_ADMIN_PASSWORD di file .env.']);
+                ->withErrors(['password' => 'Password admin salah.']);
         }
 
         $request->session()->regenerate();

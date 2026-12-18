@@ -26,6 +26,12 @@
     <p class="modal-summary">Open to Software Engineering, Applied AI/ML, and Data roles—reach out directly, chat on WhatsApp, or copy my email below.</p>
     <form id="contactForm" class="contact-form" action="{{ route('contact.store') }}" method="POST">
       @csrf
+      <div class="hidden" aria-hidden="true">
+        <label>
+          <span>Website</span>
+          <input type="text" name="website" tabindex="-1" autocomplete="off" />
+        </label>
+      </div>
       <div class="form-row">
         <label>
           <span>Your Name</span>
