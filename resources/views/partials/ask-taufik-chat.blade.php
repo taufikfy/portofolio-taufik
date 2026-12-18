@@ -11,7 +11,9 @@
     <header class="ask-header">
       <div class="ask-header-top">
         <div class="ask-identity">
-          <span class="ask-avatar" aria-hidden="true">T</span>
+          <span class="ask-avatar">
+            <img src="{{ asset('images/ask-taufik-avatar.jpg') }}" alt="Ask Taufik" />
+          </span>
           <div>
             <h3 class="ask-title">Ask Taufik</h3>
             <span class="ask-status">
@@ -100,12 +102,11 @@
     aria-expanded="false"
     title="Ask Taufik"
   >
-    <svg class="ask-fab-icon-chat" viewBox="0 0 22 22" fill="none" aria-hidden="true">
-      <path d="M4.5 16.8L3.8 18.6C3.6 19.1 4.1 19.5 4.6 19.3L7.2 18.2C8.3 18.6 9.6 18.8 11 18.8C15.7 18.8 19.2 15.6 19.2 11.4C19.2 7.2 15.7 4 11 4C6.3 4 2.8 7.2 2.8 11.4C2.8 13.5 3.5 15.4 4.5 16.8Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>
-      <circle cx="8.2" cy="11.4" r="1" fill="currentColor"/>
-      <circle cx="11" cy="11.4" r="1" fill="currentColor"/>
-      <circle cx="13.8" cy="11.4" r="1" fill="currentColor"/>
-    </svg>
+    <img
+      src="{{ asset('images/ask-taufik-avatar.jpg') }}"
+      alt="Ask Taufik"
+      class="ask-fab-avatar ask-fab-icon-chat"
+    />
     <svg class="ask-fab-icon-close" viewBox="0 0 20 20" fill="none" aria-hidden="true">
       <path d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
     </svg>
