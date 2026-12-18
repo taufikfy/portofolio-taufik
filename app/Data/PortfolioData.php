@@ -34,6 +34,65 @@ class PortfolioData
     }
 
     /**
+     * Combined Technical Stack items displayed in the dual-row marquee below Technical Skills.
+     */
+    public static function techStack(): array
+    {
+        $cdn = 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons';
+
+        return [
+            'legend' => [
+                ['key' => 'core', 'label' => 'Core / Backend'],
+                ['key' => 'frontend', 'label' => 'Frontend & UI'],
+                ['key' => 'tools', 'label' => 'Tools & AI'],
+            ],
+            'rows' => [
+                [
+                    ['name' => 'Python', 'category' => 'core', 'icon' => "{$cdn}/python/python-original.svg"],
+                    ['name' => 'Laravel', 'category' => 'core', 'icon' => "{$cdn}/laravel/laravel-original.svg"],
+                    ['name' => 'PHP', 'category' => 'core', 'icon' => "{$cdn}/php/php-original.svg"],
+                    ['name' => 'FastAPI', 'category' => 'core', 'icon' => "{$cdn}/fastapi/fastapi-original.svg"],
+                    ['name' => 'CodeIgniter', 'category' => 'core', 'icon' => "{$cdn}/codeigniter/codeigniter-plain.svg"],
+                    ['name' => 'JavaScript', 'category' => 'core', 'icon' => "{$cdn}/javascript/javascript-original.svg"],
+                    ['name' => 'Next.js', 'category' => 'core', 'icon' => "{$cdn}/nextjs/nextjs-original.svg"],
+                    ['name' => 'Blade', 'category' => 'frontend', 'icon' => 'custom:blade'],
+                    ['name' => 'React.js', 'category' => 'frontend', 'icon' => "{$cdn}/react/react-original.svg"],
+                    ['name' => 'Vue.js', 'category' => 'frontend', 'icon' => "{$cdn}/vuejs/vuejs-original.svg"],
+                    ['name' => 'Livewire', 'category' => 'frontend', 'icon' => "{$cdn}/livewire/livewire-original.svg"],
+                    ['name' => 'Tailwind CSS', 'category' => 'frontend', 'icon' => "{$cdn}/tailwindcss/tailwindcss-original.svg"],
+                    ['name' => 'Bootstrap', 'category' => 'frontend', 'icon' => "{$cdn}/bootstrap/bootstrap-original.svg"],
+                    ['name' => 'HTML', 'category' => 'frontend', 'icon' => "{$cdn}/html5/html5-original.svg"],
+                    ['name' => 'CSS', 'category' => 'frontend', 'icon' => "{$cdn}/css3/css3-original.svg"],
+                    ['name' => 'Flutter', 'category' => 'frontend', 'icon' => "{$cdn}/flutter/flutter-original.svg"],
+                    ['name' => 'Dart', 'category' => 'core', 'icon' => "{$cdn}/dart/dart-original.svg"],
+                ],
+                [
+                    ['name' => 'TensorFlow', 'category' => 'tools', 'icon' => "{$cdn}/tensorflow/tensorflow-original.svg"],
+                    ['name' => 'Keras', 'category' => 'tools', 'icon' => "{$cdn}/keras/keras-original.svg"],
+                    ['name' => 'OpenCV', 'category' => 'tools', 'icon' => "{$cdn}/opencv/opencv-original.svg"],
+                    ['name' => 'PyTorch', 'category' => 'tools', 'icon' => "{$cdn}/pytorch/pytorch-original.svg"],
+                    ['name' => 'Scikit-Learn', 'category' => 'tools', 'icon' => "{$cdn}/scikitlearn/scikitlearn-original.svg"],
+                    ['name' => 'Google Colab', 'category' => 'tools', 'icon' => "{$cdn}/googlecolab/googlecolab-original.svg"],
+                    ['name' => 'PostgreSQL', 'category' => 'tools', 'icon' => "{$cdn}/postgresql/postgresql-original.svg"],
+                    ['name' => 'MySQL', 'category' => 'tools', 'icon' => "{$cdn}/mysql/mysql-original.svg"],
+                    ['name' => 'MariaDB', 'category' => 'tools', 'icon' => "{$cdn}/mariadb/mariadb-original.svg"],
+                    ['name' => 'SQL Server', 'category' => 'tools', 'icon' => "{$cdn}/microsoftsqlserver/microsoftsqlserver-original.svg"],
+                    ['name' => 'phpMyAdmin', 'category' => 'tools', 'icon' => 'custom:phpmyadmin'],
+                    ['name' => 'Git', 'category' => 'tools', 'icon' => "{$cdn}/git/git-original.svg"],
+                    ['name' => 'GitHub', 'category' => 'tools', 'icon' => "{$cdn}/github/github-original.svg"],
+                    ['name' => 'AWS', 'category' => 'tools', 'icon' => 'custom:aws'],
+                    ['name' => 'Figma', 'category' => 'frontend', 'icon' => "{$cdn}/figma/figma-original.svg"],
+                    ['name' => 'Postman', 'category' => 'tools', 'icon' => "{$cdn}/postman/postman-original.svg"],
+                    ['name' => 'VS Code', 'category' => 'tools', 'icon' => "{$cdn}/vscode/vscode-original.svg"],
+                    ['name' => 'Android Studio', 'category' => 'tools', 'icon' => "{$cdn}/androidstudio/androidstudio-original.svg"],
+                    ['name' => 'Laragon', 'category' => 'tools', 'icon' => 'custom:laragon'],
+                    ['name' => 'XAMPP', 'category' => 'tools', 'icon' => 'custom:xampp'],
+                ],
+            ],
+        ];
+    }
+
+    /**
      * Key projects and research publications for the showcase grid & modal.
      */
     public static function projects(): array

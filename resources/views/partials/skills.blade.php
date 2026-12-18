@@ -56,5 +56,73 @@
         </article>
       @endforeach
     </div>
+
+    @if(!empty($techStack['rows']))
+      <div class="tech-stack-panel" aria-label="Technical Stack">
+        <div class="tech-stack-top">
+          <span class="eyebrow-pill tech-stack-pill"><span class="status-pulse" aria-hidden="true"></span>TECHNICAL STACK</span>
+          <div class="tech-stack-legend" role="list" aria-label="Stack categories">
+            @foreach($techStack['legend'] as $legend)
+              <span class="tech-stack-legend-item" role="listitem">
+                <span class="tech-stack-dot tech-stack-dot--{{ $legend['key'] }}" aria-hidden="true"></span>
+                <span>{{ $legend['label'] }}</span>
+              </span>
+            @endforeach
+          </div>
+        </div>
+
+        <div class="tech-stack-marquee">
+          @foreach($techStack['rows'] as $rowIndex => $rowItems)
+            <div class="tech-stack-row {{ $rowIndex % 2 === 1 ? 'tech-stack-row--reverse' : '' }}">
+              <div class="tech-stack-track">
+                @for($copy = 0; $copy < 2; $copy++)
+                  <div class="tech-stack-group" @if($copy === 1) aria-hidden="true" @endif>
+                    @foreach($rowItems as $item)
+                      <div class="tech-stack-item" title="{{ $item['name'] }}">
+                        <div class="tech-stack-tile tech-stack-tile--{{ $item['category'] }}">
+                          @if($item['icon'] === 'custom:blade')
+                            <svg class="tech-stack-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                              <path d="M12 7L27 14.5V22L19.5 18.2L27 25.5V33L12 25.5V7Z" fill="#EF4444"/>
+                              <path d="M12 7L19.5 10.8V29.2L12 25.5V7Z" fill="#B91C1C"/>
+                              <path d="M19.5 18.2L27 14.5V22L19.5 25.5V18.2Z" fill="#F87171"/>
+                            </svg>
+                          @elseif($item['icon'] === 'custom:aws')
+                            <svg class="tech-stack-svg" viewBox="0 0 44 40" fill="none" aria-hidden="true">
+                              <text x="22" y="21" text-anchor="middle" fill="#232F3E" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="14" font-weight="800" letter-spacing="-0.4">aws</text>
+                              <path d="M8 26.5C14.5 31.2 28.5 31.2 35 26.5" stroke="#FF9900" stroke-width="2.6" stroke-linecap="round"/>
+                              <path d="M31.5 25.5L36.2 26.2L34.3 30.5" stroke="#FF9900" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                          @elseif($item['icon'] === 'custom:phpmyadmin')
+                            <svg class="tech-stack-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                              <path d="M21 8L12 25H21V8Z" fill="#6C78AF"/>
+                              <path d="M22.5 12L30 25H22.5V12Z" fill="#F89C0E"/>
+                              <path d="M9 27.5C13 31 27 31 31 27.5H9Z" fill="#6C78AF"/>
+                            </svg>
+                          @elseif($item['icon'] === 'custom:laragon')
+                            <svg class="tech-stack-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                              <path d="M29 22.5C29 16.2 24.5 12 18.2 12C12.8 12 9 15.5 9 20.6C9 24.2 10.7 26.6 12.6 28V31H16.2V27.6H21.2V31H24.8V27.2C27.2 26.4 29 24.8 29 22.5Z" fill="#0EA5E9"/>
+                              <path d="M27.5 18.8C30.2 18.8 32 20.6 32 23.4C32 25.5 30.8 27 29.2 27.3" stroke="#0284C7" stroke-width="2.8" stroke-linecap="round"/>
+                              <circle cx="24" cy="18.2" r="1.4" fill="#FFFFFF"/>
+                            </svg>
+                          @elseif($item['icon'] === 'custom:xampp')
+                            <svg class="tech-stack-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                              <rect x="6" y="6" width="28" height="28" rx="8" fill="#FB7A24"/>
+                              <path d="M13.5 13.5L26.5 26.5M26.5 13.5L13.5 26.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+                            </svg>
+                          @else
+                            <img src="{{ $item['icon'] }}" alt="{{ $item['name'] }}" loading="lazy" decoding="async" />
+                          @endif
+                        </div>
+                        <span class="tech-stack-label">{{ $item['name'] }}</span>
+                      </div>
+                    @endforeach
+                  </div>
+                @endfor
+              </div>
+            </div>
+          @endforeach
+        </div>
+      </div>
+    @endif
   </div>
 </section>

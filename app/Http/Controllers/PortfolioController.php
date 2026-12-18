@@ -22,6 +22,7 @@ class PortfolioController extends Controller
         return view('pages.home', [
             'profile' => config('portfolio'),
             'skills' => $this->skillStore->all(),
+            'techStack' => PortfolioData::techStack(),
             'projects' => $this->projectStore->all(),
             'experiences' => $this->experienceStore->all(),
             'faqs' => PortfolioData::faqs(),
