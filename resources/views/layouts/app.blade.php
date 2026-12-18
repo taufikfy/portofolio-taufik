@@ -23,7 +23,7 @@
   @include('partials.command-palette')
 
   @stack('scripts')
-  <script src="{{ asset('js/portfolio.js') }}?v=21"></script>
+  <script src="{{ asset('js/portfolio.js') }}?v=22"></script>
   <script src="{{ asset('js/command-palette.js') }}?v=1"></script>
   <script src="{{ asset('js/gradcam-demo.js') }}?v=1"></script>
 </body>

@@ -268,7 +268,15 @@
     e.preventDefault();
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
     const endpoint = contactForm.getAttribute("action") || "/contact";
+    const submitBtn = contactForm.querySelector('button[type="submit"]');
+    const originalLabel = submitBtn?.textContent || "Send Message";
     const formData = new FormData(contactForm);
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Sending...";
+    }
+    contactStatus.textContent = "";
 
     try {
       const res = await fetch(endpoint, {
@@ -293,8 +301,12 @@
         err.message || "Please check your inputs and try again.";
     } catch {
       contactStatus.textContent =
-        "Thanks! Your inquiry has been received—I'll reply within 24h.";
-      contactForm.reset();
+        "Unable to send right now. Please reach out via WhatsApp or copy my email above.";
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalLabel;
+      }
     }
   });
 
