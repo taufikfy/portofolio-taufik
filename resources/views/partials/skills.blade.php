@@ -124,5 +124,61 @@
         </div>
       </div>
     @endif
+
+    @if(!empty($githubContributions['cells']))
+      <div class="github-contrib-panel" id="githubContributionsPanel" aria-label="GitHub Contributions Live Snake">
+        <div class="github-contrib-top">
+          <a
+            href="{{ $githubContributions['profile_url'] }}"
+            target="_blank"
+            rel="noreferrer"
+            class="eyebrow-pill tech-stack-pill github-contrib-link"
+          >
+            <span class="status-pulse" aria-hidden="true"></span>
+            <span>{{ strtoupper($githubContributions['username']) }} &middot; GITHUB CONTRIBUTIONS</span>
+          </a>
+
+          <div class="github-contrib-actions">
+            @if(!is_null($githubContributions['total']))
+              <span class="github-contrib-total">{{ number_format($githubContributions['total']) }} contributions / yr</span>
+            @endif
+            <button
+              type="button"
+              id="githubSnakeToggle"
+              class="github-snake-badge"
+              aria-pressed="false"
+              title="Pause or resume Live Snake animation"
+            >
+              <span class="github-snake-dot" aria-hidden="true"></span>
+              <span id="githubSnakeBadgeLabel">LIVE SNAKE</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="github-contrib-board">
+          <div class="github-snake-stage" id="githubSnakeStage">
+            <canvas id="githubSnakeCanvas" aria-label="Animated snake moving across GitHub contributions grid"></canvas>
+            <div id="githubSnakeTooltip" class="github-snake-tooltip hidden" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="github-snake-footer">
+            <div class="github-snake-progress-track" aria-hidden="true">
+              <div class="github-snake-progress-fill" id="githubSnakeProgress"></div>
+            </div>
+            <div class="github-contrib-legend" aria-label="Contribution intensity legend">
+              <span>Less</span>
+              <span class="gh-swatch gh-swatch--0"></span>
+              <span class="gh-swatch gh-swatch--1"></span>
+              <span class="gh-swatch gh-swatch--2"></span>
+              <span class="gh-swatch gh-swatch--3"></span>
+              <span class="gh-swatch gh-swatch--4"></span>
+              <span>More</span>
+            </div>
+          </div>
+        </div>
+
+        <script type="application/json" id="githubContributionsData">@json($githubContributions)</script>
+      </div>
+    @endif
   </div>
 </section>
