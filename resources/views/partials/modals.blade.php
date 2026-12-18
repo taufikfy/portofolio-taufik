@@ -6,6 +6,7 @@
     <h3 id="modalTitle"></h3>
     <p id="modalSummary" class="modal-summary"></p>
     <div class="modal-metrics" id="modalMetrics"></div>
+    @include('partials.gradcam-demo')
     <div class="modal-footer-row">
       <span id="modalDeliverables" class="modal-deliverables"></span>
       <div class="modal-actions">

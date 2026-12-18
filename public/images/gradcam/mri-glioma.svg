@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="bgG" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#181c1a"/>
+      <stop offset="100%" stop-color="#070808"/>
+    </radialGradient>
+    <radialGradient id="brainG" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4e5653"/>
+      <stop offset="70%" stop-color="#323836"/>
+      <stop offset="100%" stop-color="#1b1f1d"/>
+    </radialGradient>
+    <radialGradient id="edemaG" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#181c1b"/>
+      <stop offset="45%" stop-color="#d5ddd9"/>
+      <stop offset="72%" stop-color="#7c8782" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#323836" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bgG)"/>
+  <ellipse cx="200" cy="200" rx="146" ry="164" fill="#101312" stroke="#6c7571" stroke-width="6" opacity="0.82"/>
+  <ellipse cx="200" cy="200" rx="134" ry="152" fill="#0b0d0c" stroke="#2f3533" stroke-width="3"/>
+  <path d="M196 62 C122 66 78 124 78 200 C78 278 124 334 196 338 C196 290 194 110 196 62 Z" fill="url(#brainG)" stroke="#5f6864" stroke-width="2"/>
+  <path d="M204 62 C278 66 322 124 322 200 C322 278 276 334 204 338 C204 290 206 110 204 62 Z" fill="url(#brainG)" stroke="#5f6864" stroke-width="2"/>
+  <g fill="none" stroke="#1d2220" stroke-width="4" stroke-linecap="round" opacity="0.85">
+    <path d="M114 134 Q140 148 164 132"/>
+    <path d="M286 134 Q258 148 236 134"/>
+    <path d="M292 186 Q258 198 234 182"/>
+    <path d="M288 242 Q256 228 232 248"/>
+    <path d="M268 292 Q242 276 220 292"/>
+  </g>
+  <!-- Slightly shifted ventricles due to mass effect -->
+  <path d="M196 156 C182 166 180 190 194 218 C200 204 201 178 196 156 Z" fill="#101312"/>
+  <path d="M218 156 C234 166 238 190 222 218 C215 204 213 178 218 156 Z" fill="#101312"/>
+  <!-- Ring-enhancing glioma in left temporal-parietal lobe -->
+  <ellipse cx="136" cy="236" rx="46" ry="39" fill="url(#edemaG)"/>
+  <ellipse cx="135" cy="236" rx="18" ry="15" fill="#1d2220" stroke="#e4eae7" stroke-width="5" opacity="0.92"/>
+  <g fill="#7e8883" font-family="monospace" font-size="11" opacity="0.72">
+    <text x="16" y="26">FLAIR / T1 · AXIAL · CLAHE</text>
+    <text x="195" y="24" text-anchor="middle">A</text>
+    <text x="195" y="390" text-anchor="middle">P</text>
+    <text x="16" y="204">R</text>
+    <text x="376" y="204">L</text>
+  </g>
+</svg>

@@ -12,5 +12,10 @@
 @push('scripts')
   <script>
     window.__PORTFOLIO_PROJECTS__ = @json($projects);
+    window.__PORTFOLIO_META__ = {
+      email: @json($profile['email']),
+      cvUrl: @json(route('cv.download')),
+      linkedinUrl: @json($profile['linkedin_url']),
+    };
   </script>
 @endpush

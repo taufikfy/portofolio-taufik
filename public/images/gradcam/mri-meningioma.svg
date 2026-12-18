@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="bgM" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#191d1b"/>
+      <stop offset="100%" stop-color="#070808"/>
+    </radialGradient>
+    <radialGradient id="brainM" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#525a57"/>
+      <stop offset="68%" stop-color="#353b39"/>
+      <stop offset="100%" stop-color="#1d211f"/>
+    </radialGradient>
+    <radialGradient id="lesionM" cx="45%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#f2f5f3"/>
+      <stop offset="65%" stop-color="#bfc7c4"/>
+      <stop offset="100%" stop-color="#565e5b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bgM)"/>
+  <!-- Outer skull contour -->
+  <ellipse cx="200" cy="200" rx="146" ry="164" fill="#101312" stroke="#6f7874" stroke-width="6" opacity="0.82"/>
+  <ellipse cx="200" cy="200" rx="134" ry="152" fill="#0b0d0c" stroke="#313634" stroke-width="3"/>
+  <!-- Brain hemispheres -->
+  <path d="M196 62 C122 66 78 124 78 200 C78 278 124 334 196 338 C196 290 194 110 196 62 Z" fill="url(#brainM)" stroke="#626b67" stroke-width="2"/>
+  <path d="M204 62 C278 66 322 124 322 200 C322 278 276 334 204 338 C204 290 206 110 204 62 Z" fill="url(#brainM)" stroke="#626b67" stroke-width="2"/>
+  <!-- Sulci folds -->
+  <g fill="none" stroke="#1f2422" stroke-width="4" stroke-linecap="round" opacity="0.85">
+    <path d="M112 135 Q138 148 164 134"/>
+    <path d="M98 182 Q132 195 162 178"/>
+    <path d="M104 234 Q138 220 168 242"/>
+    <path d="M126 286 Q155 272 180 288"/>
+    <path d="M288 184 Q256 196 236 180"/>
+    <path d="M292 238 Q260 225 232 246"/>
+    <path d="M272 288 Q244 274 220 290"/>
+  </g>
+  <!-- Ventricles -->
+  <path d="M188 156 C172 164 168 188 184 218 C191 206 193 178 188 156 Z" fill="#101312"/>
+  <path d="M212 156 C228 164 232 188 216 218 C209 206 207 178 212 156 Z" fill="#101312"/>
+  <!-- Hyperintense meningioma lesion (right frontal convexity) -->
+  <circle cx="268" cy="134" r="36" fill="url(#lesionM)"/>
+  <circle cx="269" cy="133" r="21" fill="#e5ebe8" opacity="0.88"/>
+  <!-- Subtle MRI orientation markers -->
+  <g fill="#7e8883" font-family="monospace" font-size="11" opacity="0.72">
+    <text x="16" y="26">T1-CE · AXIAL · CLAHE</text>
+    <text x="195" y="24" text-anchor="middle">A</text>
+    <text x="195" y="390" text-anchor="middle">P</text>
+    <text x="16" y="204">R</text>
+    <text x="376" y="204">L</text>
+  </g>
+</svg>

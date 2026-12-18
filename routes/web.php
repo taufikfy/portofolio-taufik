@@ -10,6 +10,7 @@ use App\Http\Middleware\EnsurePortfolioAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PortfolioController::class, 'index'])->name('home');
+Route::get('/cv', [PortfolioController::class, 'cv'])->name('cv.download');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
 
 Route::prefix('admin')->name('admin.')->group(function () {

@@ -144,6 +144,15 @@
       }
     }
 
+    const isNeuroVision =
+      item.slug === "neurovision" ||
+      String(item.title || "").toLowerCase().includes("neurovision");
+    if (isNeuroVision) {
+      window.GradCamDemo?.show();
+    } else {
+      window.GradCamDemo?.hide();
+    }
+
     projectModal.classList.remove("hidden");
   };
 
@@ -160,6 +169,7 @@
 
   closeProjectModal?.addEventListener("click", () => {
     projectModal.classList.add("hidden");
+    window.GradCamDemo?.hide();
   });
 
   // 5. Experience & Leadership Carousel
@@ -290,7 +300,10 @@
 
   [projectModal, contactModal].forEach((modal) => {
     modal?.addEventListener("click", (e) => {
-      if (e.target === modal) modal.classList.add("hidden");
+      if (e.target === modal) {
+        modal.classList.add("hidden");
+        if (modal === projectModal) window.GradCamDemo?.hide();
+      }
     });
   });
 
@@ -298,6 +311,7 @@
     if (e.key === "Escape") {
       projectModal?.classList.add("hidden");
       contactModal?.classList.add("hidden");
+      window.GradCamDemo?.hide();
     }
   });
 

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="hmM1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff1f1f" stop-opacity="0.98"/>
+      <stop offset="28%" stop-color="#ff8c00" stop-opacity="0.9"/>
+      <stop offset="56%" stop-color="#d4ff00" stop-opacity="0.65"/>
+      <stop offset="78%" stop-color="#00d5ff" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#002aff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hmM2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00d5ff" stop-opacity="0.32"/>
+      <stop offset="65%" stop-color="#0038ff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#001aff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="transparent"/>
+  <!-- Ambient low activation over cortex -->
+  <ellipse cx="206" cy="196" rx="126" ry="140" fill="url(#hmM2)"/>
+  <!-- High Grad-CAM activation focused on right frontal meningioma -->
+  <ellipse cx="268" cy="134" rx="76" ry="70" fill="url(#hmM1)"/>
+  <circle cx="270" cy="132" r="24" fill="#fff59d" opacity="0.58"/>
+</svg>
