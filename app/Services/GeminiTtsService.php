@@ -9,7 +9,7 @@ use Throwable;
 
 class GeminiTtsService
 {
-    private const MAX_CHARS = 560;
+    private const MAX_CHARS = 260;
     private const DEFAULT_MODEL = 'gemini-2.5-flash-preview-tts';
     private const DEFAULT_VOICE = 'Puck';
 
@@ -58,7 +58,7 @@ class GeminiTtsService
         $voice = trim((string) config('portfolio.gemini_tts_voice', self::DEFAULT_VOICE)) ?: self::DEFAULT_VOICE;
 
         $isEnglish = $this->looksEnglish($text);
-        $cacheKey = 'gemini_tts_v1_' . md5("{$model}|{$voice}|" . ($isEnglish ? 'en' : 'id') . "|{$text}");
+        $cacheKey = 'gemini_tts_v2_' . md5("{$model}|{$voice}|" . ($isEnglish ? 'en' : 'id') . "|{$text}");
 
         $cached = Cache::get($cacheKey);
         if (is_string($cached) && $cached !== '') {
@@ -72,13 +72,13 @@ class GeminiTtsService
         }
 
         $prompt = $isEnglish
-            ? "Read the following in a warm, chill, relaxed young adult male voice, friendly and conversational:\n\n{$text}"
-            : "Bacakan teks berikut dengan logat Bahasa Indonesia asli yang santai, ramah, hangat, dan natural seperti cowok muda usia awal 20-an yang sedang mengobrol ringan:\n\n{$text}";
+            ? "Say calmly in a consistent, relaxed, friendly young male voice at a steady conversational pace:\n{$text}"
+            : "Ucapkan dengan nada konsisten, santai, ramah, dan tempo stabil sebagai pria muda Indonesia:\n{$text}";
 
         $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
 
         try {
-            $response = Http::timeout(15)
+            $response = Http::timeout(10)
                 ->withHeaders([
                     'x-goog-api-key' => $apiKey,
                     'Content-Type' => 'application/json',
@@ -92,6 +92,7 @@ class GeminiTtsService
                         ],
                     ],
                     'generationConfig' => [
+                        'temperature' => 0.1,
                         'responseModalities' => ['AUDIO'],
                         'speechConfig' => [
                             'voiceConfig' => [
@@ -213,7 +214,7 @@ class GeminiTtsService
         if (mb_strlen($text) > self::MAX_CHARS) {
             $cut = mb_substr($text, 0, self::MAX_CHARS);
             $lastPeriod = max(mb_strrpos($cut, '.'), mb_strrpos($cut, '!'), mb_strrpos($cut, '?'));
-            $text = ($lastPeriod !== false && $lastPeriod > 200)
+            $text = ($lastPeriod !== false && $lastPeriod > 90)
                 ? mb_substr($cut, 0, $lastPeriod + 1)
                 : rtrim($cut) . '.';
         }

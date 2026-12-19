@@ -3865,6 +3865,22 @@ footer[id] {
   color: #3f6212;
 }
 
+.ask-speak-btn.is-loading {
+  background: rgba(139, 200, 32, 0.22);
+  color: #3f6212;
+  border: 1.5px solid rgba(139, 200, 32, 0.35);
+  border-top-color: #3f6212;
+  animation: askSpeakSpin 0.8s linear infinite;
+}
+
+.ask-speak-btn.is-loading svg {
+  opacity: 0.35;
+}
+
+@keyframes askSpeakSpin {
+  to { transform: rotate(360deg); }
+}
+
 .ask-speak-btn.is-speaking {
   background: var(--dark);
   color: var(--accent-bright);

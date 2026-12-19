@@ -84,7 +84,7 @@
 
   const resetSpeakBtn = (btn) => {
     if (!btn) return;
-    btn.classList.remove("is-speaking");
+    btn.classList.remove("is-speaking", "is-loading");
     btn.setAttribute("aria-pressed", "false");
   };
 
@@ -172,6 +172,10 @@
       };
 
       const playPromise = audio.play();
+      if (triggerBtn && seqId === speakRequestSeq) {
+        triggerBtn.classList.remove("is-loading");
+        triggerBtn.classList.add("is-speaking");
+      }
       if (playPromise && typeof playPromise.catch === "function") {
         playPromise.catch(() => {
           if (currentAudio === audio) currentAudio = null;
@@ -195,7 +199,7 @@
     const seqId = speakRequestSeq;
     if (triggerBtn) {
       activeSpeakBtn = triggerBtn;
-      triggerBtn.classList.add("is-speaking");
+      triggerBtn.classList.add("is-loading");
       triggerBtn.setAttribute("aria-pressed", "true");
     }
 
@@ -241,7 +245,11 @@
       // Fall through cleanly to browser TTS fallback below
     }
 
-    // 3. Seamless browser fallback when ElevenLabs key is unset or monthly credits are exhausted
+    // 3. Seamless browser fallback when server TTS is unavailable
+    if (triggerBtn && seqId === speakRequestSeq) {
+      triggerBtn.classList.remove("is-loading");
+      triggerBtn.classList.add("is-speaking");
+    }
     speakWithBrowserFallback(clean, triggerBtn, seqId);
   };
 

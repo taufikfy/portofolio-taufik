@@ -9,9 +9,9 @@ use Throwable;
 
 class ElevenLabsTtsService
 {
-    private const MAX_CHARS = 600;
-    private const DEFAULT_VOICE_ID = 'labmySxst4IWfi3FJuBj'; // Custom Young Indonesian Male (Voice Design)
-    private const FALLBACK_VOICE_ID = 'bIHbv24MWmeRgasZH58o'; // Will (ElevenLabs Premade Fallback)
+    private const MAX_CHARS = 320;
+    private const DEFAULT_VOICE_ID = 'IKne3meq5aSn9XLyUdCD'; // Charlie (Young Casual Male — matches Puck's youth/tone)
+    private const FALLBACK_VOICE_ID = 'TX3LPaxmHKxFdv7VOQHJ'; // Liam (Premade Male Fallback)
 
     private ?string $lastUsedVoice = null;
     private ?string $lastError = null;
@@ -77,7 +77,7 @@ class ElevenLabsTtsService
             $endpoint = "https://api.elevenlabs.io/v1/text-to-speech/{$voiceId}?output_format=mp3_44100_64";
 
             try {
-                $response = Http::timeout(12)
+                $response = Http::timeout(8)
                     ->withHeaders([
                         'xi-api-key' => $apiKey,
                         'Accept' => 'audio/mpeg',

@@ -22,7 +22,7 @@ return [
     'gemini_tts_model' => env('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts'),
     'gemini_tts_voice' => env('GEMINI_TTS_VOICE', 'Puck'),
     'elevenlabs_api_key' => env('ELEVENLABS_API_KEY', ''),
-    'elevenlabs_voice_id' => env('ELEVENLABS_VOICE_ID', 'labmySxst4IWfi3FJuBj'),
+    'elevenlabs_voice_id' => env('ELEVENLABS_VOICE_ID', 'IKne3meq5aSn9XLyUdCD'),
     'elevenlabs_model' => env('ELEVENLABS_MODEL', 'eleven_flash_v2_5'),
     'neurovision_api_url' => env('NEUROVISION_API_URL', ''),
     'neurovision_onnx_url' => env('NEUROVISION_ONNX_URL', ''),
