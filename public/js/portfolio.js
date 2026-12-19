@@ -153,6 +153,22 @@
       window.GradCamDemo?.hide();
     }
 
+    // Lightweight fire-and-forget project click analytics
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    fetch("/analytics/event", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify({
+        event_type: "project_click",
+        target: project.title || project.slug || "",
+      }),
+      keepalive: true,
+    }).catch(() => {});
+
     projectModal.classList.remove("hidden");
   };
 

@@ -14,8 +14,10 @@ class ProjectStore
     private string $storagePath;
     private string $uploadDir;
 
-    public function __construct(private readonly DocumentRepository $repository)
-    {
+    public function __construct(
+        private readonly DocumentRepository $repository,
+        private readonly CloudImageUploader $cloudUploader
+    ) {
         $this->storagePath = storage_path('app/projects.json');
         $this->uploadDir = public_path('images/projects');
     }
@@ -219,6 +221,11 @@ class ProjectStore
 
     private function storeThumbnail(UploadedFile $file, string $slug): string
     {
+        $cloudUrl = $this->cloudUploader->upload($file, 'projects', $slug);
+        if ($cloudUrl !== null) {
+            return $cloudUrl;
+        }
+
         File::ensureDirectoryExists($this->uploadDir);
 
         $extension = strtolower($file->getClientOriginalExtension() ?: 'png');
@@ -232,12 +239,18 @@ class ProjectStore
 
     private function deleteThumbnail(string $relativePath): void
     {
+        if (str_starts_with($relativePath, 'http://') || str_starts_with($relativePath, 'https://')) {
+            $this->cloudUploader->deleteIfCloudUrl($relativePath);
+
+            return;
+        }
+
         if (! str_starts_with($relativePath, 'images/projects/')) {
             return;
         }
 
         $fullPath = public_path($relativePath);
-        if (File::exists($fullPath)) {
+        if (File::exists($fullPath) && is_writable(dirname($fullPath))) {
             File::delete($fullPath);
         }
     }

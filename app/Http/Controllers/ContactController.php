@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreContactRequest;
 use App\Mail\ContactInquiryMail;
+use App\Services\AnalyticsService;
 use App\Services\PostgresDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -12,8 +13,10 @@ use Throwable;
 
 class ContactController extends Controller
 {
-    public function __construct(private readonly PostgresDatabase $pg)
-    {
+    public function __construct(
+        private readonly PostgresDatabase $pg,
+        private readonly AnalyticsService $analytics
+    ) {
     }
 
     public function store(StoreContactRequest $request): JsonResponse
@@ -29,6 +32,7 @@ class ContactController extends Controller
                     'name' => $validated['name'],
                     'email' => $validated['email'],
                     'message' => $validated['message'],
+                    'is_read' => false,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ]);
@@ -36,6 +40,8 @@ class ContactController extends Controller
                 Log::warning('Failed to persist contact inquiry to PostgreSQL', ['error' => $e->getMessage()]);
             }
         }
+
+        $this->analytics->record('contact_submit', $validated['name'], '', $request);
 
         $emailSent = $this->sendNotificationEmail($validated, $sentAt);
 

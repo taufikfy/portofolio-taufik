@@ -145,9 +145,30 @@ class PostgresDatabase
                 name VARCHAR(120) NOT NULL,
                 email VARCHAR(160) NOT NULL,
                 message TEXT NOT NULL,
+                is_read BOOLEAN NOT NULL DEFAULT FALSE,
                 created_at TIMESTAMP NULL,
                 updated_at TIMESTAMP NULL
             )
+        ");
+
+        $conn->statement("
+            ALTER TABLE contact_messages
+            ADD COLUMN IF NOT EXISTS is_read BOOLEAN NOT NULL DEFAULT FALSE
+        ");
+
+        $conn->statement("
+            CREATE TABLE IF NOT EXISTS portfolio_events (
+                id BIGSERIAL PRIMARY KEY,
+                event_type VARCHAR(40) NOT NULL,
+                target VARCHAR(160) NOT NULL DEFAULT '',
+                meta VARCHAR(255) NOT NULL DEFAULT '',
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        ");
+
+        $conn->statement("
+            CREATE INDEX IF NOT EXISTS idx_portfolio_events_type_created
+            ON portfolio_events (event_type, created_at DESC)
         ");
 
         $this->schemaEnsured = true;

@@ -20,4 +20,8 @@ return [
     'groq_model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
     'neurovision_api_url' => env('NEUROVISION_API_URL', ''),
     'neurovision_onnx_url' => env('NEUROVISION_ONNX_URL', ''),
+    'cloudinary_url' => env('CLOUDINARY_URL', ''),
+    'cloudinary_cloud_name' => env('CLOUDINARY_CLOUD_NAME', ''),
+    'cloudinary_api_key' => env('CLOUDINARY_API_KEY', ''),
+    'cloudinary_api_secret' => env('CLOUDINARY_API_SECRET', ''),
 ];

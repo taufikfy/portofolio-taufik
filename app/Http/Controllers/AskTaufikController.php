@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AnalyticsService;
 use App\Services\AskTaufikAiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AskTaufikController extends Controller
 {
-    public function __construct(private readonly AskTaufikAiService $aiService)
-    {
+    public function __construct(
+        private readonly AskTaufikAiService $aiService,
+        private readonly AnalyticsService $analytics
+    ) {
     }
 
     public function chat(Request $request): JsonResponse
@@ -25,6 +28,8 @@ class AskTaufikController extends Controller
         $mode = $validated['mode'] ?? 'ask';
         $message = trim($validated['message']);
         $history = $validated['history'] ?? [];
+
+        $this->analytics->record('ask_taufik', $mode, mb_substr($message, 0, 180), $request);
 
         $result = $mode === 'recruiter'
             ? $this->aiService->analyzeRecruiterJd($message)

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminExperienceController;
+use App\Http\Controllers\AdminInsightsController;
 use App\Http\Controllers\AdminProjectController;
 use App\Http\Controllers\AdminSkillController;
 use App\Http\Controllers\AskTaufikController;
@@ -22,6 +23,9 @@ Route::post('/ask-taufik', [AskTaufikController::class, 'chat'])
 Route::post('/neurovision/predict', [NeuroVisionController::class, 'predict'])
     ->middleware('throttle:10,1')
     ->name('neurovision.predict');
+Route::post('/analytics/event', [AdminInsightsController::class, 'trackEvent'])
+    ->middleware('throttle:40,1')
+    ->name('analytics.event');
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::redirect('/', '/admin/projects')->name('index');
@@ -50,5 +54,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::put('/skills/{id}', [AdminSkillController::class, 'update'])->name('skills.update');
         Route::delete('/skills/{id}', [AdminSkillController::class, 'destroy'])->name('skills.destroy');
         Route::post('/skills/{id}/move', [AdminSkillController::class, 'move'])->name('skills.move');
+
+        Route::get('/insights', [AdminInsightsController::class, 'index'])->name('insights.index');
+        Route::post('/insights/messages/{id}/toggle-read', [AdminInsightsController::class, 'toggleRead'])->name('insights.messages.toggle');
+        Route::delete('/insights/messages/{id}', [AdminInsightsController::class, 'destroyMessage'])->name('insights.messages.destroy');
     });
 });

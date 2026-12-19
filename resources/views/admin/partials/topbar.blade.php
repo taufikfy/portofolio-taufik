@@ -12,6 +12,12 @@
       <a href="{{ route('admin.projects.index') }}" class="admin-tab {{ ($activeTab ?? '') === 'projects' ? 'active' : '' }}">Projects</a>
       <a href="{{ route('admin.experiences.index') }}" class="admin-tab {{ ($activeTab ?? '') === 'experiences' ? 'active' : '' }}">Experience</a>
       <a href="{{ route('admin.skills.index') }}" class="admin-tab {{ ($activeTab ?? '') === 'skills' ? 'active' : '' }}">Skills</a>
+      <a href="{{ route('admin.insights.index') }}" class="admin-tab {{ ($activeTab ?? '') === 'insights' ? 'active' : '' }}">
+        <span>Inbox &amp; Analytics</span>
+        @if(($unreadMessagesCount ?? 0) > 0)
+          <span class="tab-badge">{{ $unreadMessagesCount }}</span>
+        @endif
+      </a>
     </nav>
 
     <div class="admin-topbar-actions">
@@ -24,9 +30,17 @@
   </div>
   @if(!empty($dbStatus))
     <div class="db-status-bar {{ $dbStatus['connected'] ? 'is-connected' : 'is-fallback' }}">
-      <div class="admin-container db-status-inner">
-        <span class="db-status-dot" aria-hidden="true"></span>
-        <span>{{ $dbStatus['message'] }}</span>
+      <div class="admin-container db-status-inner db-status-split">
+        <div class="db-status-item">
+          <span class="db-status-dot" aria-hidden="true"></span>
+          <span>{{ $dbStatus['message'] }}</span>
+        </div>
+        @if(!empty($cloudStatus))
+          <div class="db-status-item db-cloud-badge {{ $cloudStatus['enabled'] ? 'is-cloud-on' : '' }}">
+            <span class="db-status-dot" aria-hidden="true"></span>
+            <span>{{ $cloudStatus['message'] }}</span>
+          </div>
+        @endif
       </div>
     </div>
   @endif

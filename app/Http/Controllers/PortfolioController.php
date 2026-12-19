@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Data\PortfolioData;
+use App\Services\AnalyticsService;
 use App\Services\ExperienceStore;
 use App\Services\GitHubContributionsService;
 use App\Services\ProjectStore;
 use App\Services\SkillStore;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -17,13 +19,15 @@ class PortfolioController extends Controller
         private readonly ProjectStore $projectStore,
         private readonly ExperienceStore $experienceStore,
         private readonly SkillStore $skillStore,
-        private readonly GitHubContributionsService $githubContributions
+        private readonly GitHubContributionsService $githubContributions,
+        private readonly AnalyticsService $analytics
     ) {
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $profile = config('portfolio');
+        $this->analytics->record('page_view', '/', '', $request);
 
         return view('pages.home', [
             'profile' => $profile,
@@ -36,8 +40,9 @@ class PortfolioController extends Controller
         ]);
     }
 
-    public function cv(): BinaryFileResponse|View
+    public function cv(Request $request): BinaryFileResponse|View
     {
+        $this->analytics->record('cv_view', '/cv', '', $request);
         $cvDir = public_path('cv');
         if (File::isDirectory($cvDir)) {
             $pdfs = File::glob($cvDir . DIRECTORY_SEPARATOR . '*.pdf');

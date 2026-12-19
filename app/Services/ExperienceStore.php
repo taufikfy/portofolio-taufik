@@ -14,8 +14,10 @@ class ExperienceStore
     private string $storagePath;
     private string $uploadDir;
 
-    public function __construct(private readonly DocumentRepository $repository)
-    {
+    public function __construct(
+        private readonly DocumentRepository $repository,
+        private readonly CloudImageUploader $cloudUploader
+    ) {
         $this->storagePath = storage_path('app/experiences.json');
         $this->uploadDir = public_path('images/experiences');
     }
@@ -187,6 +189,11 @@ class ExperienceStore
 
     private function storeLogo(UploadedFile $file, string $slug): string
     {
+        $cloudUrl = $this->cloudUploader->upload($file, 'experiences', $slug);
+        if ($cloudUrl !== null) {
+            return $cloudUrl;
+        }
+
         File::ensureDirectoryExists($this->uploadDir);
 
         $extension = strtolower($file->getClientOriginalExtension() ?: 'png');
@@ -200,12 +207,18 @@ class ExperienceStore
 
     private function deleteLogo(string $relativePath): void
     {
+        if (str_starts_with($relativePath, 'http://') || str_starts_with($relativePath, 'https://')) {
+            $this->cloudUploader->deleteIfCloudUrl($relativePath);
+
+            return;
+        }
+
         if (! str_starts_with($relativePath, 'images/experiences/')) {
             return;
         }
 
         $fullPath = public_path($relativePath);
-        if (File::exists($fullPath)) {
+        if (File::exists($fullPath) && is_writable(dirname($fullPath))) {
             File::delete($fullPath);
         }
     }

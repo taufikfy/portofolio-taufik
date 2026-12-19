@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\CloudImageUploader;
+use App\Services\ContactMessageStore;
 use App\Services\PostgresDatabase;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -26,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('admin.*', function ($view) {
             $view->with('dbStatus', app(PostgresDatabase::class)->status());
+            $view->with('cloudStatus', app(CloudImageUploader::class)->status());
+            $view->with('unreadMessagesCount', app(ContactMessageStore::class)->unreadCount());
         });
     }
 }
