@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminExperienceController;
 use App\Http\Controllers\AdminProjectController;
 use App\Http\Controllers\AdminSkillController;
+use App\Http\Controllers\AskTaufikController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Middleware\EnsurePortfolioAdmin;
@@ -14,6 +15,9 @@ Route::get('/cv', [PortfolioController::class, 'cv'])->name('cv.download');
 Route::post('/contact', [ContactController::class, 'store'])
     ->middleware('throttle:5,10')
     ->name('contact.store');
+Route::post('/ask-taufik', [AskTaufikController::class, 'chat'])
+    ->middleware('throttle:20,1')
+    ->name('ask.taufik');
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::redirect('/', '/admin/projects')->name('index');

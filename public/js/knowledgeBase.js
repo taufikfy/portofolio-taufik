@@ -3,9 +3,8 @@
  * Edit this file to update profile context or wire into your FastAPI / Gemini backend.
  */
 window.TAUFIK_KNOWLEDGE_BASE = {
-  // Set this to your FastAPI / Gemini proxy endpoint when ready (e.g. "http://127.0.0.1:8001/api/chat").
-  // Leave as null to use the built-in realistic client-side mock responder.
-  apiEndpoint: null,
+  // Laravel Groq LLM endpoint (auto-falls back to local responder if GROQ_API_KEY is not set)
+  apiEndpoint: "/ask-taufik",
 
   profile: {
     name: "Moh. Taufik Febriansah",

@@ -16,4 +16,6 @@ return [
     'admin_password' => env('APP_ENV', 'local') === 'production'
         ? (string) env('PORTFOLIO_ADMIN_PASSWORD', '')
         : (string) env('PORTFOLIO_ADMIN_PASSWORD', 'taufik123'),
+    'groq_api_key' => env('GROQ_API_KEY', ''),
+    'groq_model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
 ];

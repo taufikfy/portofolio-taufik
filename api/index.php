@@ -22,6 +22,7 @@ $defaults = [
     'DB_CONNECTION' => 'pgsql',
     'DB_SSLMODE' => 'require',
     'PORTFOLIO_GITHUB_USERNAME' => 'taufikfy',
+    'GROQ_MODEL' => 'openai/gpt-oss-120b',
     'MAIL_MAILER' => 'smtp',
     'MAIL_SCHEME' => 'smtp',
     'MAIL_HOST' => 'smtp.gmail.com',

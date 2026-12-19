@@ -30,6 +30,7 @@
   let isOpen = false;
   let currentMode = "ask";
   let isBusy = false;
+  const conversationHistory = [];
 
   const escapeHtml = (str) =>
     String(str ?? "")
@@ -40,54 +41,58 @@
 
   const formatRichText = (text) =>
     escapeHtml(text)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*\n]+?)\*/g, "<em>$1</em>")
       .replace(/\n/g, "<br/>");
 
   const sleep = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
   /**
    * ============================================================================
-   * ASYNC AI HANDLER (Ready for FastAPI / Gemini API)
-   * ----------------------------------------------------------------------------
-   * To connect a real backend:
-   * 1. Set `window.TAUFIK_KNOWLEDGE_BASE.apiEndpoint` in `public/js/knowledgeBase.js`
-   *    (e.g. "https://your-fastapi-domain.com/api/ask-taufik").
-   * 2. Your endpoint should accept JSON `{ message, mode, system_prompt }`
-   *    and return `{ reply: string, analysis?: { score, verdict, matchedSkills, relevantProjects, summary, note } }`.
+   * ASYNC AI HANDLER (Connected to Laravel POST /ask-taufik -> Groq Llama 3.3 70B)
+   * Automatically falls back to local responder if API key is missing or throttled.
    * ============================================================================
    */
   async function sendMessageToAI(message, mode = "ask") {
     const endpoint = KB.apiEndpoint;
 
     if (endpoint) {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          message,
-          mode,
-          system_prompt: KB.systemPrompt || "",
-        }),
-      });
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "X-CSRF-TOKEN": csrfToken,
+          },
+          body: JSON.stringify({
+            message,
+            mode,
+            history: mode === "ask" ? conversationHistory.slice(-8) : [],
+          }),
+        });
 
-      if (!response.ok) {
-        throw new Error(`AI API returned HTTP ${response.status}`);
+        if (response.ok) {
+          const data = await response.json();
+          if (!data?.fallback && (data?.reply || data?.analysis)) {
+            return data;
+          }
+        }
+      } catch {
+        // Fall through cleanly to local responder below.
       }
-
-      return await response.json();
     }
 
-    // Realistic client-side mock response for immediate testing
-    await sleep(mode === "recruiter" ? 900 : 680);
+    // Automatic local fallback responder
+    await sleep(mode === "recruiter" ? 550 : 420);
 
     if (mode === "recruiter") {
-      return { analysis: buildMockRecruiterAnalysis(message) };
+      return { analysis: buildMockRecruiterAnalysis(message), powered_by: "local" };
     }
 
-    return { reply: buildMockAskReply(message) };
+    return { reply: buildMockAskReply(message), powered_by: "local" };
   }
 
   function buildMockAskReply(rawQuestion) {
@@ -310,7 +315,13 @@
     try {
       const data = await sendMessageToAI(text, "ask");
       typingEl.remove();
-      appendMessage("bot", data?.reply || "Maaf, saya belum mendapat respons. Silakan coba lagi.");
+      const replyText = data?.reply || "Maaf, saya belum mendapat respons. Silakan coba lagi.";
+      appendMessage("bot", replyText);
+      conversationHistory.push({ role: "user", content: text });
+      conversationHistory.push({ role: "assistant", content: replyText });
+      if (conversationHistory.length > 12) {
+        conversationHistory.splice(0, conversationHistory.length - 12);
+      }
     } catch {
       typingEl.remove();
       appendMessage("bot", "Koneksi ke layanan AI sedang bermasalah. Silakan coba lagi beberapa saat.");
