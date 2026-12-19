@@ -19,7 +19,7 @@ return [
     'groq_api_key' => env('GROQ_API_KEY', ''),
     'groq_model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
     'elevenlabs_api_key' => env('ELEVENLABS_API_KEY', ''),
-    'elevenlabs_voice_id' => env('ELEVENLABS_VOICE_ID', 'iP95p4xoKVk53GoZ742B'),
+    'elevenlabs_voice_id' => env('ELEVENLABS_VOICE_ID', 'zb8waj9j5FkpmqwwbnTB'),
     'elevenlabs_model' => env('ELEVENLABS_MODEL', 'eleven_flash_v2_5'),
     'neurovision_api_url' => env('NEUROVISION_API_URL', ''),
     'neurovision_onnx_url' => env('NEUROVISION_ONNX_URL', ''),

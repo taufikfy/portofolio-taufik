@@ -10,10 +10,25 @@ use Throwable;
 class ElevenLabsTtsService
 {
     private const MAX_CHARS = 600;
+    private const DEFAULT_VOICE_ID = 'zb8waj9j5FkpmqwwbnTB'; // Yoko - Warm (Indonesian Male)
+    private const FALLBACK_VOICE_ID = 'iP95p4xoKVk53GoZ742B'; // Chris (ElevenLabs Premade Male)
+
+    private ?string $lastUsedVoice = null;
+    private ?string $lastError = null;
 
     public function isConfigured(): bool
     {
         return trim((string) config('portfolio.elevenlabs_api_key', '')) !== '';
+    }
+
+    public function lastUsedVoice(): ?string
+    {
+        return $this->lastUsedVoice;
+    }
+
+    public function lastError(): ?string
+    {
+        return $this->lastError;
     }
 
     /**
@@ -21,6 +36,9 @@ class ElevenLabsTtsService
      */
     public function synthesize(string $rawText): ?string
     {
+        $this->lastUsedVoice = null;
+        $this->lastError = null;
+
         if (! $this->isConfigured()) {
             return null;
         }
@@ -31,64 +49,83 @@ class ElevenLabsTtsService
         }
 
         $apiKey = trim((string) config('portfolio.elevenlabs_api_key', ''));
-        $voiceId = trim((string) config('portfolio.elevenlabs_voice_id', 'iP95p4xoKVk53GoZ742B')) ?: 'iP95p4xoKVk53GoZ742B';
+        $primaryVoiceId = trim((string) config('portfolio.elevenlabs_voice_id', self::DEFAULT_VOICE_ID)) ?: self::DEFAULT_VOICE_ID;
         $modelId = trim((string) config('portfolio.elevenlabs_model', 'eleven_flash_v2_5')) ?: 'eleven_flash_v2_5';
 
-        // Cache generated audio by voice + model + text to save monthly credits on repeated questions
-        $cacheKey = 'elevenlabs_tts_v1_' . md5("{$voiceId}|{$modelId}|{$text}");
-        $cachedBase64 = Cache::get($cacheKey);
-        if (is_string($cachedBase64) && $cachedBase64 !== '') {
-            $decoded = base64_decode($cachedBase64, true);
-            if ($decoded !== false && strlen($decoded) > 256) {
-                return $decoded;
+        $voicesToTry = array_values(array_unique([$primaryVoiceId, self::FALLBACK_VOICE_ID]));
+
+        foreach ($voicesToTry as $idx => $voiceId) {
+            // Cache generated audio by voice + model + text to save monthly credits on repeated questions
+            $cacheKey = 'elevenlabs_tts_v2_' . md5("{$voiceId}|{$modelId}|{$text}");
+            $cachedBase64 = Cache::get($cacheKey);
+            if (is_string($cachedBase64) && $cachedBase64 !== '') {
+                $decoded = base64_decode($cachedBase64, true);
+                if ($decoded !== false && strlen($decoded) > 256) {
+                    $this->lastUsedVoice = $voiceId;
+
+                    return $decoded;
+                }
             }
-        }
 
-        $endpoint = "https://api.elevenlabs.io/v1/text-to-speech/{$voiceId}?output_format=mp3_44100_64";
+            $endpoint = "https://api.elevenlabs.io/v1/text-to-speech/{$voiceId}?output_format=mp3_44100_64";
 
-        try {
-            $response = Http::timeout(12)
-                ->withHeaders([
-                    'xi-api-key' => $apiKey,
-                    'Accept' => 'audio/mpeg',
-                    'Content-Type' => 'application/json',
-                ])
-                ->post($endpoint, [
-                    'text' => $text,
-                    'model_id' => $modelId,
-                    'voice_settings' => [
-                        'stability' => 0.48,
-                        'similarity_boost' => 0.78,
-                        'style' => 0.12,
-                        'use_speaker_boost' => true,
-                    ],
-                ]);
+            try {
+                $response = Http::timeout(12)
+                    ->withHeaders([
+                        'xi-api-key' => $apiKey,
+                        'Accept' => 'audio/mpeg',
+                        'Content-Type' => 'application/json',
+                    ])
+                    ->post($endpoint, [
+                        'text' => $text,
+                        'model_id' => $modelId,
+                        'voice_settings' => [
+                            'stability' => 0.50,
+                            'similarity_boost' => 0.80,
+                            'style' => 0.15,
+                            'use_speaker_boost' => true,
+                        ],
+                    ]);
 
-            if (! $response->successful()) {
-                Log::warning('ElevenLabs TTS failed; falling back to browser speech', [
-                    'status' => $response->status(),
-                    'body' => mb_substr($response->body(), 0, 260),
+                if (! $response->successful()) {
+                    $status = $response->status();
+                    $body = mb_substr($response->body(), 0, 260);
+                    $this->lastError = "HTTP {$status}: {$body}";
+                    Log::warning('ElevenLabs TTS request failed', [
+                        'voice_id' => $voiceId,
+                        'status' => $status,
+                        'body' => $body,
+                    ]);
+
+                    // Retry with premade fallback voice if library voice is restricted (400/402/403/404)
+                    if ($idx === 0 && in_array($status, [400, 402, 403, 404], true)) {
+                        continue;
+                    }
+
+                    return null;
+                }
+
+                $audio = $response->body();
+                if (strlen($audio) < 256) {
+                    continue;
+                }
+
+                $this->lastUsedVoice = $voiceId;
+                Cache::put($cacheKey, base64_encode($audio), now()->addHours(6));
+
+                return $audio;
+            } catch (Throwable $e) {
+                $this->lastError = $e->getMessage();
+                Log::warning('ElevenLabs TTS exception; falling back', [
+                    'voice_id' => $voiceId,
+                    'error' => $e->getMessage(),
                 ]);
 
                 return null;
             }
-
-            $audio = $response->body();
-            if (strlen($audio) < 256) {
-                return null;
-            }
-
-            // Cache for 6 hours in container /tmp storage
-            Cache::put($cacheKey, base64_encode($audio), now()->addHours(6));
-
-            return $audio;
-        } catch (Throwable $e) {
-            Log::warning('ElevenLabs TTS exception; falling back to browser speech', [
-                'error' => $e->getMessage(),
-            ]);
-
-            return null;
         }
+
+        return null;
     }
 
     private function sanitizeForSpeech(string $raw): string
