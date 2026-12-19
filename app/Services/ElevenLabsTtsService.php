@@ -10,7 +10,7 @@ use Throwable;
 class ElevenLabsTtsService
 {
     private const MAX_CHARS = 600;
-    private const DEFAULT_VOICE_ID = 'zb8waj9j5FkpmqwwbnTB'; // Yoko - Warm (Indonesian Male)
+    private const DEFAULT_VOICE_ID = 'TX3LPaxmHKxFdv7VOQHJ'; // Liam (Warm, Young Natural Male)
     private const FALLBACK_VOICE_ID = 'iP95p4xoKVk53GoZ742B'; // Chris (ElevenLabs Premade Male)
 
     private ?string $lastUsedVoice = null;
