@@ -1,5 +1,11 @@
 <!-- Interactive Grad-CAM Visualizer (shown exclusively for NeuroVision AI) -->
-<section id="gradcamDemo" class="gradcam-demo hidden" aria-label="Interactive Grad-CAM Visualizer">
+<section
+  id="gradcamDemo"
+  class="gradcam-demo hidden"
+  data-predict-url="{{ route('neurovision.predict') }}"
+  data-live-enabled="{{ filled(config('portfolio.neurovision_api_url')) ? '1' : '0' }}"
+  aria-label="Interactive Grad-CAM Visualizer"
+>
   <div class="gradcam-top-bar">
     <div class="gradcam-title-group">
       <span class="gradcam-live-dot" aria-hidden="true"></span>
@@ -25,6 +31,10 @@
           alt="Grad-CAM activation heatmap overlay"
           style="opacity: 0.65;"
         />
+        <div id="gradcamLoadingOverlay" class="gradcam-loading hidden" aria-live="polite">
+          <span class="gradcam-spinner" aria-hidden="true"></span>
+          <span>Running ResNet-50 + Grad-CAM...</span>
+        </div>
         <span id="gradcamModeTag" class="gradcam-mode-tag">Grad-CAM · 65%</span>
       </div>
 
@@ -47,6 +57,7 @@
         </div>
         <span id="gradcamRegion" class="gradcam-region">Sagittal MRI · Frontal Convexity · ResNet-50 + CLAHE</span>
         <p id="gradcamExplanation" class="gradcam-explain"></p>
+        <div id="gradcamProbList" class="gradcam-probs" aria-label="Class probabilities"></div>
       </div>
 
       <div class="gradcam-slider-box">
@@ -74,5 +85,25 @@
         <button type="button" id="gradcamResetBtn" class="gradcam-reset-btn">Reset</button>
       </div>
     </div>
+  </div>
+
+  <!-- Level 2: Live MRI Upload Bar -->
+  <div class="gradcam-upload-bar">
+    <div class="gradcam-upload-copy">
+      <span class="gradcam-upload-title">Test Live Model</span>
+      <span id="gradcamUploadStatus" class="gradcam-upload-status">
+        Upload gambar MRI otak (JPG/PNG/WEBP, max 4 MB) untuk prediksi real-time ResNet-50 + Grad-CAM.
+      </span>
+    </div>
+    <input
+      type="file"
+      id="gradcamUploadInput"
+      class="hidden"
+      accept="image/jpeg,image/png,image/webp"
+    />
+    <button type="button" id="gradcamUploadBtn" class="gradcam-upload-btn">
+      <span>Upload MRI</span>
+      <span aria-hidden="true">↑</span>
+    </button>
   </div>
 </section>

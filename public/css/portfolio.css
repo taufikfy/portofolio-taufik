@@ -3271,6 +3271,161 @@ a {
   background: var(--white);
 }
 
+.gradcam-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  background: rgba(20, 22, 19, 0.78);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.gradcam-spinner {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.22);
+  border-top-color: var(--accent-bright);
+  animation: gradcamSpin 750ms linear infinite;
+}
+
+@keyframes gradcamSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gradcam-probs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(20, 22, 19, 0.08);
+}
+
+.gradcam-prob-row {
+  display: grid;
+  grid-template-columns: 98px 1fr 42px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ink-subtle);
+}
+
+.gradcam-prob-row.is-top {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.gradcam-prob-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gradcam-prob-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(20, 22, 19, 0.08);
+  overflow: hidden;
+}
+
+.gradcam-prob-bar {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: rgba(20, 22, 19, 0.26);
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gradcam-prob-row.is-top .gradcam-prob-bar {
+  background: linear-gradient(90deg, #77b614 0%, #a3dc34 100%);
+}
+
+.gradcam-prob-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gradcam-upload-bar {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px dashed rgba(119, 182, 20, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gradcam-upload-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gradcam-upload-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3f6212;
+}
+
+.gradcam-upload-status {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.gradcam-upload-status.is-error {
+  color: #b91c1c;
+}
+
+.gradcam-upload-status.is-success {
+  color: #3f6212;
+  font-weight: 500;
+}
+
+.gradcam-upload-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  background: var(--dark);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  transition: transform var(--transition), background-color var(--transition);
+}
+
+.gradcam-upload-btn:hover:not(:disabled) {
+  background: #252922;
+  transform: translateY(-1px);
+}
+
+.gradcam-upload-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 /* =====================================================
    Floating Chatbot: Ask Taufik
 ===================================================== */
@@ -3884,6 +4039,15 @@ a {
   .gradcam-actions {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .gradcam-upload-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gradcam-upload-btn {
+    justify-content: center;
   }
 
   .contact-form-actions,

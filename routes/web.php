@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminProjectController;
 use App\Http\Controllers\AdminSkillController;
 use App\Http\Controllers\AskTaufikController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\NeuroVisionController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Middleware\EnsurePortfolioAdmin;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,9 @@ Route::post('/contact', [ContactController::class, 'store'])
 Route::post('/ask-taufik', [AskTaufikController::class, 'chat'])
     ->middleware('throttle:20,1')
     ->name('ask.taufik');
+Route::post('/neurovision/predict', [NeuroVisionController::class, 'predict'])
+    ->middleware('throttle:10,1')
+    ->name('neurovision.predict');
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::redirect('/', '/admin/projects')->name('index');
