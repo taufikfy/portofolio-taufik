@@ -2720,31 +2720,9 @@ a {
     grid-template-columns: 1fr;
   }
 
-  .cmdk-backdrop {
-    padding: 12vh 14px 16px;
-  }
-
-  .cmdk-footer {
-    display: none;
-  }
-
   .modal-card,
   .modal-card.is-wide {
     padding: 22px 18px;
-  }
-
-  .gradcam-top-bar {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .gradcam-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .gradcam-actions {
-    flex-direction: column;
-    align-items: stretch;
   }
 }
 
@@ -3870,13 +3848,113 @@ a {
 }
 
 @media (max-width: 768px) {
+  .cmdk-backdrop {
+    padding: 10vh 14px 16px;
+  }
+
+  .cmdk-footer {
+    display: none;
+  }
+
+  .gradcam-top-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .gradcam-sample-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .gradcam-sample-btn {
+    flex: 1;
+    text-align: center;
+  }
+
+  .gradcam-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gradcam-viewport {
+    max-width: 280px;
+    margin-inline: auto;
+  }
+
+  .gradcam-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .contact-form-actions,
+  .modal-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
   .ask-widget {
-    right: 16px;
-    bottom: 16px;
+    right: 14px;
+    bottom: 14px;
   }
 
   .ask-fab {
-    width: 48px;
-    height: 48px;
+    width: 52px;
+    height: 52px;
+  }
+
+  .ask-window {
+    width: min(calc(100vw - 28px), 376px);
+    max-height: min(76dvh, 540px);
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    width: min(100% - 28px, var(--container-max));
+  }
+
+  .nav-wrapper {
+    top: 12px;
+    padding-inline: 10px;
+  }
+
+  .floating-nav {
+    max-width: 100%;
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .nav-pill {
+    padding: 7px 11px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .nav-search-btn {
+    width: 30px;
+    height: 30px;
+    margin-left: 4px;
+    margin-right: 2px;
+  }
+
+  .nav-search-btn::before {
+    left: -3px;
+  }
+
+  .hero-portrait-wrap {
+    width: min(220px, 68vw);
+  }
+
+  .modal-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-columns {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .github-contrib-link {
+    font-size: 10px;
+    letter-spacing: 0.08em;
   }
 }
