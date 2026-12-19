@@ -213,7 +213,7 @@
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Accept: "audio/mpeg, application/json",
+          Accept: "audio/wav, audio/mpeg, application/json",
           "X-CSRF-TOKEN": csrfToken,
         },
         body: JSON.stringify({ text: clean }),
