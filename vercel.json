@@ -24,7 +24,7 @@
       "headers": { "Cache-Control": "public, max-age=2592000, stale-while-revalidate=86400" }
     },
     {
-      "src": "/cv/(.*)",
+      "src": "/cv/(.*\\.pdf)",
       "dest": "/public/cv/$1",
       "headers": { "Cache-Control": "public, max-age=86400" }
     },

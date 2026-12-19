@@ -51,6 +51,8 @@
   let voiceLang = "id-ID"; // Toggleable between id-ID and en-US
   let activeSpeakBtn = null;
   let finalSpeechBuffer = "";
+  let latestSpeechPreview = "";
+  let speechErrorHappened = false;
 
   const stripForSpeech = (text) =>
     String(text ?? "")
@@ -168,6 +170,18 @@
     if (!SpeechRecognitionCtor || isBusy) return;
     stopSpeaking();
 
+    // Pre-warm speechSynthesis inside user gesture so Safari/iOS allows speaking after async fetch
+    if (hasTTS) {
+      try {
+        window.speechSynthesis.getVoices?.();
+        const unlock = new SpeechSynthesisUtterance("");
+        unlock.volume = 0;
+        window.speechSynthesis.speak(unlock);
+      } catch {
+        // Ignore unlock errors
+      }
+    }
+
     try {
       recognition = new SpeechRecognitionCtor();
       recognition.lang = voiceLang;
@@ -175,19 +189,24 @@
       recognition.continuous = false;
       recognition.maxAlternatives = 1;
       finalSpeechBuffer = "";
+      latestSpeechPreview = "";
+      speechErrorHappened = false;
+
+      // Show listening UI immediately on click so feedback feels instant
+      isListening = true;
+      micBtn?.classList.add("is-listening");
+      micBtn?.setAttribute("aria-pressed", "true");
+      voiceBanner?.classList.remove("hidden");
+      if (voiceStateLabel) {
+        voiceStateLabel.textContent = voiceLang === "id-ID" ? "Mendengarkan (ID)..." : "Listening (EN)...";
+      }
+      if (voiceTranscriptEl) {
+        voiceTranscriptEl.textContent =
+          voiceLang === "id-ID" ? "Bicara pertanyaanmu sekarang..." : "Speak your question now...";
+      }
 
       recognition.onstart = () => {
         isListening = true;
-        micBtn?.classList.add("is-listening");
-        micBtn?.setAttribute("aria-pressed", "true");
-        voiceBanner?.classList.remove("hidden");
-        if (voiceStateLabel) {
-          voiceStateLabel.textContent = voiceLang === "id-ID" ? "Mendengarkan (ID)..." : "Listening (EN)...";
-        }
-        if (voiceTranscriptEl) {
-          voiceTranscriptEl.textContent =
-            voiceLang === "id-ID" ? "Bicara pertanyaanmu sekarang..." : "Speak your question now...";
-        }
       };
 
       recognition.onresult = (event) => {
@@ -201,30 +220,49 @@
           }
         }
         const preview = (finalSpeechBuffer + interim).trim();
-        if (preview && voiceTranscriptEl) {
-          voiceTranscriptEl.textContent = `"${preview}"`;
+        if (preview) {
+          latestSpeechPreview = preview;
+          if (voiceTranscriptEl) {
+            voiceTranscriptEl.textContent = `"${preview}"`;
+          }
         }
       };
 
       recognition.onerror = (event) => {
         const err = event?.error || "";
+        speechErrorHappened = true;
         stopListening();
         if (err === "not-allowed" || err === "service-not-allowed") {
           appendMessage(
             "bot",
-            "Izin mikrofon ditolak browser. Aktifkan izin mic di address bar untuk memakai **Voice Mode**, atau langsung ketik pertanyaanmu."
+            "Izin mikrofon belum aktif di browser. Klik ikon gembok/mic di address bar lalu pilih **Allow Microphone**, atau langsung ketik pertanyaanmu."
+          );
+        } else if (err === "no-speech") {
+          appendMessage(
+            "bot",
+            "Suara belum terdengar. Coba klik ikon **Mic** lagi dan bicara lebih dekat ke mikrofon ya."
+          );
+        } else if (err === "audio-capture") {
+          appendMessage(
+            "bot",
+            "Mikrofon tidak terdeteksi di perangkat ini. Pastikan mikrofon tersambung atau ketik pertanyaanmu langsung."
+          );
+        } else if (err && err !== "aborted") {
+          appendMessage(
+            "bot",
+            `Voice Mode terkendala (${err}). Coba lagi atau ketik langsung pertanyaannya ya.`
           );
         }
       };
 
       recognition.onend = () => {
-        const spoken = finalSpeechBuffer.trim();
+        const spoken = (finalSpeechBuffer.trim() || latestSpeechPreview.trim());
         isListening = false;
         micBtn?.classList.remove("is-listening");
         micBtn?.setAttribute("aria-pressed", "false");
         voiceBanner?.classList.add("hidden");
 
-        if (spoken.length >= 2) {
+        if (!speechErrorHappened && spoken.length >= 2) {
           if (hasTTS && !autoSpeakReplies) {
             autoSpeakReplies = true;
             syncVoiceReplyUI();
@@ -236,6 +274,10 @@
       recognition.start();
     } catch {
       stopListening();
+      appendMessage(
+        "bot",
+        "Voice Mode tidak bisa dijalankan di browser ini. Coba pakai Chrome/Safari versi terbaru atau ketik langsung pertanyaanmu."
+      );
     }
   };
 
