@@ -1,5 +1,10 @@
 <?php
 
+// Mark serverless Vercel environment explicitly so bootstrap/app.php always uses /tmp/storage
+$_ENV['VERCEL'] = '1';
+$_SERVER['VERCEL'] = '1';
+putenv('VERCEL=1');
+
 // Ensure writable /tmp storage directories exist on Vercel's read-only serverless filesystem
 foreach ([
     '/tmp/storage/app',
