@@ -1,9 +1,24 @@
 /**
- * Interactive Grad-CAM Visualizer (Level 1 Preset Real Outputs + Level 2 Live MRI Upload)
- * Displayed inside the NeuroVision AI project detail modal.
+ * Interactive Grad-CAM Visualizer
+ * - Level 1: Instant 4-class real MRI + Grad-CAM outputs from `neurovision5_model.keras`
+ * - Level 2: 100% Client-Side In-Browser Live MRI Inference via ONNX Runtime Web (CLAHE + ResNet-50 + Exact Grad-CAM)
+ *   with automatic fallback to Laravel proxy (`POST /neurovision/predict`) if configured.
  */
 (() => {
   const DEFAULT_OPACITY = 65;
+  const ORT_VERSION = "1.20.1";
+  const ORT_CDN_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
+  const CLASS_NAMES = ["Glioma", "Meningioma", "No Tumor", "Pituitary Tumor"];
+  const LIVE_EXPLANATIONS = {
+    Glioma:
+      "Live In-Browser AI (ResNet-50 ONNX + CLAHE): Grad-CAM pada conv5_block3_out menyoroti area lesi glioma dan tepi peritumoral secara real-time di browser Anda.",
+    Meningioma:
+      "Live In-Browser AI (ResNet-50 ONNX + CLAHE): Grad-CAM pada conv5_block3_out terfokus pada massa meningioma berbatas tegas secara real-time di browser Anda.",
+    "Pituitary Tumor":
+      "Live In-Browser AI (ResNet-50 ONNX + CLAHE): Grad-CAM pada conv5_block3_out mendeteksi aktivasi anomali di area sella / sentral otak secara real-time di browser Anda.",
+    "No Tumor":
+      "Live In-Browser AI (ResNet-50 ONNX + CLAHE): tidak terdeteksi fokus massa tumor abnormal; aktivasi tersebar pada jaringan parenkim normal.",
+  };
 
   /**
    * Real 4-class MRI + Grad-CAM outputs extracted directly from `neurovision5_model.keras`
@@ -86,6 +101,7 @@
   const baseImg = document.getElementById("gradcamBaseImg");
   const heatmapImg = document.getElementById("gradcamHeatmapImg");
   const loadingOverlay = document.getElementById("gradcamLoadingOverlay");
+  const loadingText = document.getElementById("gradcamLoadingText");
   const modeTag = document.getElementById("gradcamModeTag");
   const predEl = document.getElementById("gradcamPrediction");
   const confEl = document.getElementById("gradcamConfidence");
@@ -104,13 +120,16 @@
   if (!root || !sampleTabsEl || !baseImg || !heatmapImg || !slider) return;
 
   const predictUrl = root.dataset.predictUrl || "/neurovision/predict";
-  const defaultUploadMsg =
-    "Upload gambar MRI otak (JPG/PNG/WEBP, max 4 MB) untuk prediksi real-time ResNet-50 + Grad-CAM.";
+  const onnxModelUrl = (root.dataset.onnxUrl || "").trim();
+  const defaultUploadMsg = onnxModelUrl
+    ? "Upload gambar MRI otak (JPG/PNG/WEBP) — inferensi ResNet-50 + CLAHE + Grad-CAM berjalan 100% langsung di browser Anda."
+    : "Upload gambar MRI otak (JPG/PNG/WEBP, max 4 MB) untuk prediksi real-time ResNet-50 + Grad-CAM.";
 
   let activeSampleId = GRADCAM_SAMPLES[0].id;
   let currentOpacity = DEFAULT_OPACITY;
   let lastNonZeroOpacity = DEFAULT_OPACITY;
   let isPredicting = false;
+  let ortSessionPromise = null;
 
   const escapeHtml = (str) =>
     String(str ?? "")
@@ -119,6 +138,369 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
 
+  const setLoadingMessage = (msg) => {
+    if (loadingText) loadingText.textContent = msg;
+    if (uploadStatusEl) {
+      uploadStatusEl.textContent = msg;
+      uploadStatusEl.classList.remove("is-error", "is-success");
+    }
+  };
+
+  // =========================================================================
+  // In-Browser ONNX Runtime Web Engine (CLAHE + ResNet-50 INT8 + Exact Grad-CAM)
+  // =========================================================================
+  const loadOrtScript = () => {
+    if (window.ort) return Promise.resolve(window.ort);
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = `${ORT_CDN_BASE}ort.min.js`;
+      script.async = true;
+      script.onload = () => {
+        if (window.ort) {
+          window.ort.env.wasm.wasmPaths = ORT_CDN_BASE;
+          resolve(window.ort);
+        } else {
+          reject(new Error("ONNX Runtime Web gagal dimuat."));
+        }
+      };
+      script.onerror = () => reject(new Error("Gagal mengunduh ONNX Runtime Web dari CDN."));
+      document.head.appendChild(script);
+    });
+  };
+
+  const fetchModelBytesWithCache = async (url, onProgress) => {
+    const cacheName = "neurovision-onnx-v1";
+    if ("caches" in window) {
+      try {
+        const cache = await caches.open(cacheName);
+        const cached = await cache.match(url);
+        if (cached) {
+          onProgress?.("Memuat model dari cache browser...");
+          return new Uint8Array(await cached.arrayBuffer());
+        }
+      } catch {
+        // Ignore Cache API errors (e.g. private browsing)
+      }
+    }
+
+    onProgress?.("Mengunduh model ResNet-50 ONNX (~23 MB, sekali saja)...");
+    const response = await fetch(url, { mode: "cors" });
+    if (!response.ok) {
+      throw new Error(`Gagal mengunduh model ONNX (HTTP ${response.status}).`);
+    }
+
+    const total = Number(response.headers.get("content-length") || 0);
+    let buffer;
+
+    if (response.body && total > 0) {
+      const reader = response.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        const pct = Math.min(100, Math.round((received / total) * 100));
+        onProgress?.(`Mengunduh model AI... ${pct}% (${(received / 1048576).toFixed(1)} MB)`);
+      }
+      buffer = new Uint8Array(received);
+      let offset = 0;
+      for (const chunk of chunks) {
+        buffer.set(chunk, offset);
+        offset += chunk.length;
+      }
+    } else {
+      buffer = new Uint8Array(await response.arrayBuffer());
+    }
+
+    if ("caches" in window) {
+      try {
+        const cache = await caches.open(cacheName);
+        await cache.put(
+          url,
+          new Response(buffer, {
+            headers: { "Content-Type": "application/octet-stream" },
+          })
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    return buffer;
+  };
+
+  const getOrtSession = async (onProgress) => {
+    if (!ortSessionPromise) {
+      ortSessionPromise = (async () => {
+        const ort = await loadOrtScript();
+        const bytes = await fetchModelBytesWithCache(onnxModelUrl, onProgress);
+        onProgress?.("Menginisialisasi engine ResNet-50 WebAssembly...");
+        return await ort.InferenceSession.create(bytes, {
+          executionProviders: ["wasm"],
+        });
+      })().catch((err) => {
+        ortSessionPromise = null;
+        throw err;
+      });
+    }
+    return ortSessionPromise;
+  };
+
+  const loadFileAsImage = (file) =>
+    new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("File gambar tidak valid atau rusak."));
+      };
+      img.src = url;
+    });
+
+  /**
+   * Fast 8x8 tile CLAHE (clipLimit = 2.0) matching OpenCV createCLAHE(2.0, (8, 8))
+   */
+  const applyClahe = (imageData, clipLimit = 2.0, gridN = 8) => {
+    const { width, height, data } = imageData;
+    const lum = new Uint8Array(width * height);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      lum[p] = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+    }
+
+    const tileW = width / gridN;
+    const tileH = height / gridN;
+    const cdfs = new Array(gridN * gridN);
+
+    for (let ty = 0; ty < gridN; ty++) {
+      const y0 = Math.floor(ty * tileH);
+      const y1 = Math.floor((ty + 1) * tileH);
+      for (let tx = 0; tx < gridN; tx++) {
+        const x0 = Math.floor(tx * tileW);
+        const x1 = Math.floor((tx + 1) * tileW);
+        const hist = new Uint32Array(256);
+        let count = 0;
+
+        for (let y = y0; y < y1; y++) {
+          let rowOff = y * width + x0;
+          for (let x = x0; x < x1; x++) {
+            hist[lum[rowOff++]]++;
+            count++;
+          }
+        }
+
+        const limit = Math.max(1, Math.round(clipLimit * (count / 256)));
+        let excess = 0;
+        for (let b = 0; b < 256; b++) {
+          if (hist[b] > limit) {
+            excess += hist[b] - limit;
+            hist[b] = limit;
+          }
+        }
+        const redist = Math.floor(excess / 256);
+        const rem = excess - redist * 256;
+        for (let b = 0; b < 256; b++) {
+          hist[b] += redist + (b < rem ? 1 : 0);
+        }
+
+        const cdf = new Uint8Array(256);
+        let acc = 0;
+        const scale = 255 / Math.max(1, count);
+        for (let b = 0; b < 256; b++) {
+          acc += hist[b];
+          cdf[b] = Math.min(255, Math.round(acc * scale));
+        }
+        cdfs[ty * gridN + tx] = cdf;
+      }
+    }
+
+    const out = new Uint8ClampedArray(data.length);
+    for (let y = 0; y < height; y++) {
+      const fy = (y + 0.5) / tileH - 0.5;
+      const ty0 = Math.max(0, Math.min(gridN - 1, Math.floor(fy)));
+      const ty1 = Math.min(gridN - 1, ty0 + 1);
+      const wy = Math.max(0, Math.min(1, fy - ty0));
+
+      for (let x = 0; x < width; x++) {
+        const fx = (x + 0.5) / tileW - 0.5;
+        const tx0 = Math.max(0, Math.min(gridN - 1, Math.floor(fx)));
+        const tx1 = Math.min(gridN - 1, tx0 + 1);
+        const wx = Math.max(0, Math.min(1, fx - tx0));
+
+        const idx = y * width + x;
+        const v = lum[idx];
+        const c00 = cdfs[ty0 * gridN + tx0][v];
+        const c10 = cdfs[ty0 * gridN + tx1][v];
+        const c01 = cdfs[ty1 * gridN + tx0][v];
+        const c11 = cdfs[ty1 * gridN + tx1][v];
+
+        const top = c00 * (1 - wx) + c10 * wx;
+        const bot = c01 * (1 - wx) + c11 * wx;
+        const mapped = Math.round(top * (1 - wy) + bot * wy);
+
+        const p4 = idx * 4;
+        const ratio = v > 0 ? mapped / v : 0;
+        if (v > 0) {
+          out[p4] = Math.min(255, Math.round(data[p4] * ratio));
+          out[p4 + 1] = Math.min(255, Math.round(data[p4 + 1] * ratio));
+          out[p4 + 2] = Math.min(255, Math.round(data[p4 + 2] * ratio));
+        } else {
+          out[p4] = mapped;
+          out[p4 + 1] = mapped;
+          out[p4 + 2] = mapped;
+        }
+        out[p4 + 3] = 255;
+      }
+    }
+
+    return new ImageData(out, width, height);
+  };
+
+  const jetColor = (v) => {
+    const r = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 3)));
+    const g = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 2)));
+    const b = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 1)));
+    return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+  };
+
+  const cubicWeight = (t) => {
+    const a = -0.5;
+    const at = Math.abs(t);
+    if (at <= 1) return (a + 2) * at * at * at - (a + 3) * at * at + 1;
+    if (at < 2) return a * at * at * at - 5 * a * at * at + 8 * a * at - 4 * a;
+    return 0;
+  };
+
+  const renderGradCamHeatmapDataUrl = (cam7x7, size = 448) => {
+    let maxVal = 0;
+    for (let i = 0; i < 49; i++) {
+      if (cam7x7[i] > maxVal) maxVal = cam7x7[i];
+    }
+    const norm = new Float32Array(49);
+    if (maxVal > 1e-8) {
+      for (let i = 0; i < 49; i++) norm[i] = Math.max(0, cam7x7[i] / maxVal);
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    const out = ctx.createImageData(size, size);
+    const dst = out.data;
+
+    const sample = (r, c) => {
+      const cr = Math.max(0, Math.min(6, r));
+      const cc = Math.max(0, Math.min(6, c));
+      return norm[cr * 7 + cc];
+    };
+
+    for (let y = 0; y < size; y++) {
+      const gy = ((y + 0.5) / size) * 7 - 0.5;
+      const iy = Math.floor(gy);
+      const dy = gy - iy;
+      const wy = [cubicWeight(-1 - dy), cubicWeight(-dy), cubicWeight(1 - dy), cubicWeight(2 - dy)];
+
+      for (let x = 0; x < size; x++) {
+        const gx = ((x + 0.5) / size) * 7 - 0.5;
+        const ix = Math.floor(gx);
+        const dx = gx - ix;
+        const wx = [cubicWeight(-1 - dx), cubicWeight(-dx), cubicWeight(1 - dx), cubicWeight(2 - dx)];
+
+        let val = 0;
+        for (let m = 0; m < 4; m++) {
+          let rowSum = 0;
+          for (let n = 0; n < 4; n++) {
+            rowSum += sample(iy - 1 + m, ix - 1 + n) * wx[n];
+          }
+          val += rowSum * wy[m];
+        }
+
+        val = Math.max(0, Math.min(1, val));
+        const [r, g, b] = jetColor(val);
+        const alphaF = Math.pow(Math.max(0, Math.min(1, (val - 0.14) / 0.86)), 0.85);
+
+        const p = (y * size + x) * 4;
+        dst[p] = r;
+        dst[p + 1] = g;
+        dst[p + 2] = b;
+        dst[p + 3] = Math.round(alphaF * 255);
+      }
+    }
+
+    ctx.putImageData(out, 0, 0);
+    return canvas.toDataURL("image/png");
+  };
+
+  const runInBrowserOnnxInference = async (file) => {
+    const session = await getOrtSession(setLoadingMessage);
+    setLoadingMessage("Menjalankan CLAHE + ResNet-50 + Grad-CAM...");
+
+    const img = await loadFileAsImage(file);
+
+    // 1. Display MRI (448x448 CLAHE)
+    const dispCanvas = document.createElement("canvas");
+    dispCanvas.width = 448;
+    dispCanvas.height = 448;
+    const dispCtx = dispCanvas.getContext("2d");
+    dispCtx.drawImage(img, 0, 0, 448, 448);
+    const dispClahe = applyClahe(dispCtx.getImageData(0, 0, 448, 448));
+    dispCtx.putImageData(dispClahe, 0, 0);
+    const mriDataUrl = dispCanvas.toDataURL("image/png");
+
+    // 2. Model Input Tensor (1, 224, 224, 3) float32 in [0, 1]
+    const inCanvas = document.createElement("canvas");
+    inCanvas.width = 224;
+    inCanvas.height = 224;
+    const inCtx = inCanvas.getContext("2d");
+    inCtx.drawImage(dispCanvas, 0, 0, 224, 224);
+    const inData = inCtx.getImageData(0, 0, 224, 224).data;
+
+    const floatInput = new Float32Array(224 * 224 * 3);
+    for (let i = 0, j = 0; i < inData.length; i += 4) {
+      floatInput[j++] = inData[i] / 255.0;
+      floatInput[j++] = inData[i + 1] / 255.0;
+      floatInput[j++] = inData[i + 2] / 255.0;
+    }
+
+    const inputTensor = new window.ort.Tensor("float32", floatInput, [1, 224, 224, 3]);
+    const outputs = await session.run({ image: inputTensor });
+    const probs = outputs.probs.data; // Float32Array(4)
+    const cams = outputs.cams.data;   // Float32Array(4 * 49)
+
+    let predIdx = 0;
+    for (let i = 1; i < 4; i++) {
+      if (probs[i] > probs[predIdx]) predIdx = i;
+    }
+
+    const predLabel = CLASS_NAMES[predIdx];
+    const confPct = Math.round(probs[predIdx] * 10000) / 100;
+    const camSlice = cams.subarray(predIdx * 49, (predIdx + 1) * 49);
+    const heatmapDataUrl = renderGradCamHeatmapDataUrl(camSlice, 448);
+
+    const probabilities = CLASS_NAMES.map((label, idx) => ({
+      label,
+      value: Math.round(probs[idx] * 10000) / 100,
+    })).sort((a, b) => b.value - a.value);
+
+    return {
+      prediction: predLabel,
+      confidence: `${confPct.toFixed(2)}%`,
+      probabilities,
+      region: "Live In-Browser AI · ResNet-50 ONNX + CLAHE + Grad-CAM",
+      explanation: LIVE_EXPLANATIONS[predLabel] || "",
+      mri_base64: mriDataUrl,
+      heatmap_base64: heatmapDataUrl,
+    };
+  };
+
+  // =========================================================================
+  // UI Rendering & Controls
+  // =========================================================================
   const renderProbabilities = (probs) => {
     if (!probListEl) return;
     const list = Array.isArray(probs) ? probs : [];
@@ -213,28 +595,31 @@
       uploadBtn.disabled = true;
       uploadBtn.textContent = "Predicting...";
     }
-    if (uploadStatusEl) {
-      uploadStatusEl.textContent = `Menjalankan ResNet-50 + CLAHE + Grad-CAM untuk "${file.name}"...`;
-      uploadStatusEl.classList.remove("is-error", "is-success");
-    }
 
     try {
-      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
-      const formData = new FormData();
-      formData.append("image", file);
+      let data;
 
-      const res = await fetch(predictUrl, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "X-CSRF-TOKEN": csrfToken,
-        },
-        body: formData,
-      });
+      if (onnxModelUrl) {
+        data = await runInBrowserOnnxInference(file);
+      } else {
+        setLoadingMessage(`Menjalankan ResNet-50 + CLAHE + Grad-CAM untuk "${file.name}"...`);
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+        const formData = new FormData();
+        formData.append("image", file);
 
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.message || `Prediksi gagal (HTTP ${res.status}).`);
+        const res = await fetch(predictUrl, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "X-CSRF-TOKEN": csrfToken,
+          },
+          body: formData,
+        });
+
+        data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.message || `Prediksi gagal (HTTP ${res.status}).`);
+        }
       }
 
       activeSampleId = "live-upload";

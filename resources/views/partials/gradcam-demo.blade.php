@@ -3,7 +3,8 @@
   id="gradcamDemo"
   class="gradcam-demo hidden"
   data-predict-url="{{ route('neurovision.predict') }}"
-  data-live-enabled="{{ filled(config('portfolio.neurovision_api_url')) ? '1' : '0' }}"
+  data-onnx-url="{{ config('portfolio.neurovision_onnx_url') }}"
+  data-live-enabled="{{ filled(config('portfolio.neurovision_onnx_url')) || filled(config('portfolio.neurovision_api_url')) ? '1' : '0' }}"
   aria-label="Interactive Grad-CAM Visualizer"
 >
   <div class="gradcam-top-bar">
@@ -33,7 +34,7 @@
         />
         <div id="gradcamLoadingOverlay" class="gradcam-loading hidden" aria-live="polite">
           <span class="gradcam-spinner" aria-hidden="true"></span>
-          <span>Running ResNet-50 + Grad-CAM...</span>
+          <span id="gradcamLoadingText">Running ResNet-50 + Grad-CAM...</span>
         </div>
         <span id="gradcamModeTag" class="gradcam-mode-tag">Grad-CAM · 65%</span>
       </div>

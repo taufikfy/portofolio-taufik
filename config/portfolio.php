@@ -19,4 +19,5 @@ return [
     'groq_api_key' => env('GROQ_API_KEY', ''),
     'groq_model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
     'neurovision_api_url' => env('NEUROVISION_API_URL', ''),
+    'neurovision_onnx_url' => env('NEUROVISION_ONNX_URL', ''),
 ];

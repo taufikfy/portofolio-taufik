@@ -46,7 +46,7 @@
   <script src="{{ asset('js/portfolio.js') }}?v=22"></script>
   <script src="{{ asset('js/github-snake.js') }}?v=1"></script>
   <script src="{{ asset('js/command-palette.js') }}?v=1"></script>
-  <script src="{{ asset('js/gradcam-demo.js') }}?v=3"></script>
+  <script src="{{ asset('js/gradcam-demo.js') }}?v=4"></script>
   <script src="{{ asset('js/knowledgeBase.js') }}?v=2"></script>
   <script src="{{ asset('js/ask-taufik-chat.js') }}?v=2"></script>
 </body>
