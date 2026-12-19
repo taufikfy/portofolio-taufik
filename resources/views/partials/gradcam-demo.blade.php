@@ -15,13 +15,13 @@
         <img
           id="gradcamBaseImg"
           class="gradcam-layer gradcam-layer-base"
-          src="{{ asset('images/gradcam/mri-meningioma.svg') }}"
+          src="{{ asset('images/gradcam/mri-meningioma.png') }}"
           alt="Original Brain MRI scan"
         />
         <img
           id="gradcamHeatmapImg"
           class="gradcam-layer gradcam-layer-heatmap"
-          src="{{ asset('images/gradcam/heatmap-meningioma.svg') }}"
+          src="{{ asset('images/gradcam/heatmap-meningioma.png') }}"
           alt="Grad-CAM activation heatmap overlay"
           style="opacity: 0.65;"
         />
@@ -43,9 +43,9 @@
             <span class="gradcam-label">Predicted Class</span>
             <strong id="gradcamPrediction" class="gradcam-pred-val">Meningioma</strong>
           </div>
-          <span id="gradcamConfidence" class="gradcam-conf-pill">96.4%</span>
+          <span id="gradcamConfidence" class="gradcam-conf-pill">98.22%</span>
         </div>
-        <span id="gradcamRegion" class="gradcam-region">Right Frontal Convexity · ResNet-50 + CLAHE</span>
+        <span id="gradcamRegion" class="gradcam-region">Sagittal MRI · Frontal Convexity · ResNet-50 + CLAHE</span>
         <p id="gradcamExplanation" class="gradcam-explain"></p>
       </div>
 

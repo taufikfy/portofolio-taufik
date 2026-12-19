@@ -3025,6 +3025,7 @@ a {
 
 .gradcam-sample-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 3px;
@@ -3080,7 +3081,7 @@ a {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   user-select: none;
   pointer-events: none;
 }
@@ -3091,7 +3092,7 @@ a {
 
 .gradcam-layer-heatmap {
   z-index: 2;
-  mix-blend-mode: screen;
+  mix-blend-mode: normal;
   transition: opacity 70ms linear;
 }
 

@@ -4,6 +4,7 @@
 /public/storage
 /storage/*.key
 /storage/app/*.json
+/neurovision
 /vendor
 .env
 .env.backup

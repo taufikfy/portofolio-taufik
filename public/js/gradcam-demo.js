@@ -6,51 +6,53 @@
   const DEFAULT_OPACITY = 65;
 
   /**
-   * ============================================================================
-   * SAMPLE DATASET (PLACEHOLDER ASSETS)
-   * ----------------------------------------------------------------------------
-   * Cara mengganti dengan gambar MRI & Grad-CAM asli dari skripsimu:
-   * 1. Simpan pasangan gambar MRI asli & heatmap Grad-CAM (resolusi/rasio sama,
-   *    misalnya 224x224 atau 512x512 PNG/JPG) ke folder:
-   *    `public/images/gradcam/`
-   *    (untuk heatmap, idealnya PNG transparan atau jet colormap di atas hitam).
-   * 2. Ganti path `mriImage` dan `heatmapImage` di array `GRADCAM_SAMPLES` bawah.
-   * 3. Sesuaikan label `prediction`, `confidence`, `region`, dan `explanation`.
-   * ============================================================================
+   * Real 4-class MRI + Grad-CAM outputs extracted directly from `neurovision5_model.keras`
+   * (ResNet-50 + CLAHE preprocessing, Grad-CAM computed on `conv5_block3_out`).
    */
   const GRADCAM_SAMPLES = [
     {
       id: "meningioma",
       label: "Meningioma",
       prediction: "Meningioma",
-      confidence: "96.4%",
-      region: "Right Frontal Convexity · ResNet-50 + CLAHE",
+      confidence: "98.22%",
+      region: "Sagittal MRI · Frontal Convexity · ResNet-50 + CLAHE",
       explanation:
-        "Model fokus kuat pada massa dural berbatas tegas di lobus frontal kanan setelah peningkatan kontras CLAHE.",
-      mriImage: "/images/gradcam/mri-meningioma.svg",
-      heatmapImage: "/images/gradcam/heatmap-meningioma.svg",
+        "Output asli neurovision5_model.keras: aktivasi Grad-CAM (conv5_block3_out) terkonsentrasi tepat pada massa meningioma berbatas tegas di lobus frontal setelah CLAHE (Meningioma 98.22%, Glioma 1.61%, Pituitary 0.17%).",
+      mriImage: "/images/gradcam/mri-meningioma.png",
+      heatmapImage: "/images/gradcam/heatmap-meningioma.png",
     },
     {
       id: "glioma",
       label: "Glioma",
       prediction: "Glioma",
-      confidence: "93.8%",
-      region: "Left Temporal-Parietal · ResNet-50 + CLAHE",
+      confidence: "99.85%",
+      region: "Coronal MRI · Ring-Enhancing Lesion · ResNet-50 + CLAHE",
       explanation:
-        "Grad-CAM menyoroti inti lesi ring-enhancing yang ireguler beserta area edema peritumoral di sisi temporal-parietal kiri.",
-      mriImage: "/images/gradcam/mri-glioma.svg",
-      heatmapImage: "/images/gradcam/heatmap-glioma.svg",
+        "Output asli neurovision5_model.keras: Grad-CAM menyoroti tepi lesi ring-enhancing dan jaringan peritumoral di hemisfer serebral dengan akurasi sangat tinggi (Glioma 99.85%, Pituitary 0.11%, No Tumor 0.03%).",
+      mriImage: "/images/gradcam/mri-glioma.png",
+      heatmapImage: "/images/gradcam/heatmap-glioma.png",
     },
     {
       id: "pituitary",
       label: "Pituitary",
       prediction: "Pituitary Tumor",
-      confidence: "97.1%",
-      region: "Central Sellar Region · ResNet-50 + CLAHE",
+      confidence: "100.0%",
+      region: "Coronal MRI · Sellar / Suprasellar · ResNet-50 + CLAHE",
       explanation:
-        "Aktivasi terpusat secara simetris pada massa sentral di area sella turcica dengan noise latar belakang minimal.",
-      mriImage: "/images/gradcam/mri-pituitary.svg",
-      heatmapImage: "/images/gradcam/heatmap-pituitary.svg",
+        "Output asli neurovision5_model.keras: model mendeteksi anomali pada area sella turcica dan struktur ventrikel sentral di sekitarnya dengan keyakinan penuh (Pituitary Tumor 100.0%).",
+      mriImage: "/images/gradcam/mri-pituitary.png",
+      heatmapImage: "/images/gradcam/heatmap-pituitary.png",
+    },
+    {
+      id: "notumor",
+      label: "No Tumor",
+      prediction: "No Tumor",
+      confidence: "100.0%",
+      region: "Axial MRI · Normal Parenchyma · ResNet-50 + CLAHE",
+      explanation:
+        "Output asli neurovision5_model.keras: aktivasi tersebar simetris pada parenkim dan ventrikel sentral tanpa fokus massa abnormal, mengonfirmasi klasifikasi otak normal (No Tumor 100.0%).",
+      mriImage: "/images/gradcam/mri-notumor.png",
+      heatmapImage: "/images/gradcam/heatmap-notumor.png",
     },
   ];
 
