@@ -2568,56 +2568,99 @@ a {
   }
 
   .hero {
-    padding-top: 86px;
+    padding-top: 82px;
+  }
+
+  .hero-greeting {
+    font-size: clamp(1.75rem, 6.2vw, 2.3rem);
+  }
+
+  .hero-role-serif {
+    font-size: clamp(2.45rem, 10.5vw, 3.3rem);
+    line-height: 0.98;
   }
 
   .hero-stage {
     grid-template-columns: 1fr;
-    margin-top: -16px;
+    gap: 10px;
+    margin-top: 12px;
     text-align: center;
   }
 
   .hero-portrait-wrap {
     order: -1;
     margin-inline: auto;
-    width: 250px;
+    width: min(230px, 64vw);
   }
 
   .hero-side {
-    padding: 8px 0 18px;
-    gap: 20px;
+    padding: 4px 0 10px;
+    gap: 14px;
     align-items: center;
+  }
+
+  .hero-trust-lockup {
+    flex-direction: column;
+    gap: 8px;
+    max-width: 300px;
+    text-align: center;
   }
 
   .hero-right-copy {
     text-align: center;
+    max-width: 320px;
+    font-size: 13.5px;
+  }
+
+  .hero-cta-pill {
+    padding: 13px 26px;
+    font-size: 13.5px;
   }
 
   .hero-logo-strip {
-    margin-top: 8px;
+    margin-top: 14px;
+    padding: 16px 0;
   }
 
   .hero-logos-row {
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 8px;
+    justify-items: center;
+  }
+
+  .hero-logo-item {
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .hero-logo-item svg,
+  .hero-logo-item .logo-icon-img {
+    width: 17px;
+    height: 17px;
   }
 
   .about.section-pad {
-    padding: 64px 0 48px;
+    padding: 56px 0 42px;
   }
 
   .about-top,
   .about-bento,
   .faq-grid {
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: 16px;
   }
 
   .about-bento {
-    margin-top: 30px;
+    margin-top: 24px;
   }
 
   .about-metric-card {
-    padding: 22px;
+    padding: 18px 20px;
+  }
+
+  .about-metric-head {
+    margin-bottom: 14px;
   }
 
   .expertise-header,
@@ -2625,11 +2668,25 @@ a {
   .testimonials-header {
     flex-direction: column;
     align-items: flex-start;
+    gap: 16px;
+  }
+
+  .expertise-header {
+    margin-bottom: 24px;
   }
 
   .expertise-grid,
   .projects-grid {
     grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .expertise-card {
+    padding: 20px;
+  }
+
+  .expertise-icon {
+    margin-bottom: 16px;
   }
 
   .tech-stack-panel {
@@ -2705,11 +2762,48 @@ a {
   .projects-band {
     margin: 0;
     border-radius: 22px;
-    padding: 64px 0 72px;
+    padding: 52px 0 60px;
+  }
+
+  .projects-headline {
+    font-size: clamp(2.1rem, 8.8vw, 2.85rem);
+    line-height: 1.02;
+  }
+
+  .projects-subrow {
+    margin-top: 16px;
+    margin-bottom: 28px;
+  }
+
+  .filter-pills {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .cta-banner {
+    padding: 44px 20px;
+    margin-bottom: 44px;
+    border-radius: 18px;
+  }
+
+  .cta-pill {
+    font-size: 11.5px;
+    padding: 7px 14px 7px 10px;
+  }
+
+  .footer-band {
+    border-radius: 22px 22px 0 0;
+    padding: 36px 0 calc(32px + env(safe-area-inset-bottom, 0px));
   }
 
   .footer-columns {
     grid-template-columns: repeat(2, 1fr);
+    gap: 24px 18px;
+    padding-bottom: 32px;
+  }
+
+  .modal-backdrop {
+    padding: 12px;
   }
 
   .footer-bottom,
@@ -4058,7 +4152,7 @@ a {
 
   .ask-widget {
     right: 14px;
-    bottom: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   }
 
   .ask-fab {
@@ -4067,8 +4161,8 @@ a {
   }
 
   .ask-window {
-    width: min(calc(100vw - 28px), 376px);
-    max-height: min(76dvh, 540px);
+    width: min(calc(100vw - 24px), 376px);
+    max-height: min(74dvh, 520px);
   }
 }
 
@@ -4083,20 +4177,20 @@ a {
   }
 
   .floating-nav {
-    max-width: 100%;
+    max-width: calc(100vw - 20px);
     gap: 2px;
     padding: 4px;
   }
 
   .nav-pill {
-    padding: 7px 11px;
+    padding: 8px 10px;
     font-size: 12px;
     gap: 4px;
   }
 
   .nav-search-btn {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     margin-left: 4px;
     margin-right: 2px;
   }
@@ -4106,7 +4200,16 @@ a {
   }
 
   .hero-portrait-wrap {
-    width: min(220px, 68vw);
+    width: min(210px, 60vw);
+  }
+
+  .hero-logos-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gradcam-prob-row {
+    grid-template-columns: 84px 1fr 38px;
+    font-size: 10.5px;
   }
 
   .modal-metrics {
@@ -4114,8 +4217,8 @@ a {
   }
 
   .footer-columns {
-    grid-template-columns: 1fr;
-    gap: 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 14px;
   }
 
   .github-contrib-link {
