@@ -75,6 +75,11 @@ a {
   padding: 96px 0;
 }
 
+section[id],
+footer[id] {
+  scroll-margin-top: 88px;
+}
+
 .eyebrow-pill {
   display: inline-flex;
   align-items: center;
@@ -4097,7 +4102,26 @@ a {
   background: #272b25;
 }
 
+.about-copy p,
+.expertise-intro,
+.expertise-card p,
+.projects-desc,
+.testimonial-card p,
+.faq-panel p,
+.modal-summary,
+.gradcam-explain {
+  text-align: justify;
+  text-justify: inter-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
 @media (max-width: 768px) {
+  section[id],
+  footer[id] {
+    scroll-margin-top: 74px;
+  }
+
   .cmdk-backdrop {
     padding: 10vh 14px 16px;
   }
