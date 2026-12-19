@@ -138,6 +138,160 @@ class AskTaufikAiService
         ];
     }
 
+    /**
+     * Tailor CV summary, headline, ATS keywords, and project ranking for a target role or Job Description.
+     * Falls back cleanly to deterministic keyword matching if Groq is unavailable.
+     */
+    public function tailorCv(string $targetRole, string $jobDescription, string $language = 'en'): array
+    {
+        $projects = $this->projectStore->all();
+        $skills = $this->skillStore->all();
+        $langLabel = $language === 'id' ? 'natural professional Indonesian (Bahasa Indonesia)' : 'crisp ATS-friendly professional English';
+        $roleText = trim($targetRole) !== '' ? trim($targetRole) : 'Software & AI Engineer';
+        $jdText = trim($jobDescription);
+
+        if ($this->isConfigured()) {
+            $projectTitleList = array_map(fn ($p) => (string) ($p['title'] ?? ''), $projects);
+
+            $systemPrompt = implode("\n\n", [
+                "You are an expert ATS Resume & Technical Career Specialist tailoring Moh. Taufik Febriansah's CV for a specific role or Job Description.",
+                "OUTPUT LANGUAGE: Write ALL narrative fields (headline, summary, projectSummaries) in {$langLabel}.",
+                "STRICT HONESTY: Never invent employers, degrees, metrics, years of experience, or tools that are not present in the LIVE PORTFOLIO CONTEXT below. Only re-frame, prioritize, and highlight Taufik's real projects, skills, and achievements.",
+                "Return ONLY a valid JSON object with these exact keys:",
+                '- "headline": concise 1-line professional headline under his name (max 90 chars, e.g. "AI & Computer Vision Engineer · Deep Learning, Medical Imaging & XAI")',
+                '- "summary": 2 to 3 crisp, impact-oriented ATS sentences tailored to the target role/JD (no bullet symbols)',
+                '- "matchScore": realistic integer between 62 and 97 reflecting genuine alignment',
+                '- "atsKeywords": array of 6 to 12 exact technical keywords/skills Taufik genuinely has that match this role',
+                '- "projectOrder": array containing these exact project titles ordered from MOST relevant to LEAST relevant for this role: ' . json_encode($projectTitleList, JSON_UNESCAPED_UNICODE),
+                '- "projectSummaries": object mapping the top 3 most relevant exact project titles to a tailored 2-sentence factual description emphasizing aspects relevant to the target role/JD',
+                "=== LIVE PORTFOLIO CONTEXT ===\n" . $this->buildPortfolioContext(),
+            ]);
+
+            $userPrompt = "Target Role: {$roleText}\n" . ($jdText !== '' ? "\nJob Description / Requirements:\n{$jdText}" : "\nTailor the CV strongly for this target role.");
+
+            $raw = $this->callGroq(
+                [
+                    ['role' => 'system', 'content' => $systemPrompt],
+                    ['role' => 'user', 'content' => $userPrompt],
+                ],
+                jsonMode: true,
+                temperature: 0.25,
+                maxTokens: 1300
+            );
+
+            if ($raw !== null) {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded) && ! empty($decoded['summary']) && ! empty($decoded['headline'])) {
+                    $keywords = array_values(array_filter(array_map(
+                        fn ($k) => trim((string) $k),
+                        is_array($decoded['atsKeywords'] ?? null) ? $decoded['atsKeywords'] : []
+                    )));
+
+                    $projectOrder = array_values(array_filter(array_map(
+                        fn ($t) => trim((string) $t),
+                        is_array($decoded['projectOrder'] ?? null) ? $decoded['projectOrder'] : []
+                    )));
+
+                    $projectSummaries = [];
+                    if (is_array($decoded['projectSummaries'] ?? null)) {
+                        foreach ($decoded['projectSummaries'] as $title => $desc) {
+                            $cleanTitle = trim((string) $title);
+                            $cleanDesc = trim((string) $desc);
+                            if ($cleanTitle !== '' && $cleanDesc !== '') {
+                                $projectSummaries[$cleanTitle] = $cleanDesc;
+                            }
+                        }
+                    }
+
+                    return [
+                        'headline' => mb_substr(trim((string) $decoded['headline']), 0, 120),
+                        'summary' => trim((string) $decoded['summary']),
+                        'matchScore' => max(55, min(97, (int) ($decoded['matchScore'] ?? 84))),
+                        'atsKeywords' => array_slice($keywords, 0, 12),
+                        'projectOrder' => $projectOrder,
+                        'projectSummaries' => $projectSummaries,
+                        'targetRole' => $roleText,
+                        'language' => $language,
+                        'poweredBy' => 'groq',
+                    ];
+                }
+            }
+        }
+
+        return $this->buildLocalTailoredCv($roleText, $jdText, $language, $projects, $skills);
+    }
+
+    private function buildLocalTailoredCv(
+        string $roleText,
+        string $jdText,
+        string $language,
+        array $projects,
+        array $skills
+    ): array {
+        $needle = strtolower($roleText . ' ' . $jdText);
+        $knownKeywords = [
+            'Python', 'TensorFlow', 'Keras', 'PyTorch', 'OpenCV', 'ResNet-50', 'YOLOv11',
+            'Grad-CAM', 'CLAHE', 'DeepFace', 'Computer Vision', 'Machine Learning', 'Deep Learning',
+            'Explainable AI', 'BERTopic', 'NLP', 'Laravel', 'PHP', 'CodeIgniter 4', 'FastAPI',
+            'JavaScript', 'React', 'Next.js', 'Flutter', 'PostgreSQL', 'MySQL', 'SQL', 'AWS', 'Git', 'REST API',
+        ];
+
+        $matched = [];
+        foreach ($knownKeywords as $kw) {
+            if (str_contains($needle, strtolower($kw))) {
+                $matched[] = $kw;
+            }
+        }
+
+        if (count($matched) < 6) {
+            $defaults = str_contains($needle, 'web') || str_contains($needle, 'laravel') || str_contains($needle, 'full')
+                ? ['Laravel', 'PHP', 'PostgreSQL', 'JavaScript', 'React', 'REST API', 'Python', 'AWS']
+                : ['Python', 'TensorFlow', 'Computer Vision', 'OpenCV', 'ResNet-50', 'Grad-CAM', 'Laravel', 'PostgreSQL'];
+            foreach ($defaults as $kw) {
+                if (! in_array($kw, $matched, true)) {
+                    $matched[] = $kw;
+                }
+            }
+        }
+        $matched = array_slice($matched, 0, 10);
+
+        // Score projects by keyword overlap with target role + JD
+        $tokens = array_values(array_filter(
+            preg_split('/[^a-z0-9\+\#]+/', $needle) ?: [],
+            fn ($t) => strlen($t) >= 2
+        ));
+        $scored = [];
+        foreach ($projects as $idx => $proj) {
+            $hay = strtolower(($proj['title'] ?? '') . ' ' . ($proj['subtitle'] ?? '') . ' ' . ($proj['deliverables'] ?? '') . ' ' . ($proj['summary'] ?? ''));
+            $score = 0;
+            foreach ($tokens as $tok) {
+                if (str_contains($hay, $tok)) {
+                    $score++;
+                }
+            }
+            $scored[] = ['title' => (string) ($proj['title'] ?? ''), 'score' => $score, 'idx' => $idx];
+        }
+        usort($scored, fn ($a, $b) => ($b['score'] <=> $a['score']) ?: ($a['idx'] <=> $b['idx']));
+        $projectOrder = array_map(fn ($x) => $x['title'], $scored);
+
+        $topKw = implode(', ', array_slice($matched, 0, 5));
+        $summary = $language === 'id'
+            ? "Lulusan S1 Teknik Informatika UNISSULA (IPK 3.52/4.00) yang berfokus pada peran {$roleText}, dengan pengalaman nyata membangun sistem end-to-end menggunakan {$topKw}. Terbukti menggabungkan ketelitian riset AI/ML (ResNet-50, CLAHE, Grad-CAM, publikasi EECSI) dengan pengiriman aplikasi web produksi yang skalabel."
+            : "Informatics Engineering graduate from UNISSULA (GPA 3.52/4.00) targeting {$roleText}, with hands-on experience delivering production-ready systems using {$topKw}. Combines applied AI/ML research rigor (ResNet-50, CLAHE, Grad-CAM, EECSI publication) with practical full-stack software engineering.";
+
+        return [
+            'headline' => "{$roleText} · Applied AI & Software Engineering",
+            'summary' => $summary,
+            'matchScore' => min(93, 72 + count($matched) * 2),
+            'atsKeywords' => $matched,
+            'projectOrder' => $projectOrder,
+            'projectSummaries' => [],
+            'targetRole' => $roleText,
+            'language' => $language,
+            'poweredBy' => 'local',
+        ];
+    }
+
     private function callGroq(
         array $messages,
         bool $jsonMode,
@@ -263,7 +417,7 @@ class AskTaufikAiService
         }
 
         try {
-            $gh = $this->githubContributions->fetch((string) ($profile['github_username'] ?? 'taufikfy'));
+            $gh = $this->githubContributions->cachedOrPlaceholder((string) ($profile['github_username'] ?? 'taufikfy'));
             if (! is_null($gh['total'] ?? null)) {
                 $lines[] = "\nGITHUB ACTIVITY: {$gh['total']} contributions in the last year on github.com/{$gh['username']}.";
             }

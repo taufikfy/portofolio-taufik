@@ -25,12 +25,224 @@
   const analyzeBtn = document.getElementById("recruiterAnalyzeBtn");
   const recruiterResultEl = document.getElementById("recruiterResult");
 
+  // Voice Mode elements
+  const micBtn = document.getElementById("askMicBtn");
+  const voiceReplyToggle = document.getElementById("askVoiceReplyToggle");
+  const voiceBanner = document.getElementById("askVoiceBanner");
+  const voiceStateLabel = document.getElementById("askVoiceStateLabel");
+  const voiceTranscriptEl = document.getElementById("askVoiceTranscript");
+  const voiceLangBtn = document.getElementById("askVoiceLangBtn");
+  const voiceStopBtn = document.getElementById("askVoiceStopBtn");
+
   if (!fab || !win || !messagesEl || !form || !input) return;
 
   let isOpen = false;
   let currentMode = "ask";
   let isBusy = false;
   const conversationHistory = [];
+
+  // Voice Mode state (100% browser-side: Web Speech API STT + TTS)
+  const SpeechRecognitionCtor =
+    window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const hasTTS = typeof window !== "undefined" && "speechSynthesis" in window;
+  let recognition = null;
+  let isListening = false;
+  let autoSpeakReplies = false;
+  let voiceLang = "id-ID"; // Toggleable between id-ID and en-US
+  let activeSpeakBtn = null;
+  let finalSpeechBuffer = "";
+
+  const stripForSpeech = (text) =>
+    String(text ?? "")
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .replace(/\*([^*\n]+?)\*/g, "$1")
+      .replace(/[#•·→←↗]/g, " ")
+      .replace(/https?:\/\/\S+/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const detectSpeechLang = (text) => {
+    const sample = String(text || "").toLowerCase();
+    const idHits = (
+      sample.match(/\b(yang|dengan|untuk|adalah|saya|kamu|bisa|dari|dan|atau|di|ke|project|pengalaman|kuliah|lulusan|halo)\b/g) || []
+    ).length;
+    const enHits = (
+      sample.match(/\b(the|with|for|and|is|are|can|from|experience|skills|projects|hello|built|using|software)\b/g) || []
+    ).length;
+    if (enHits > idHits + 1) return "en-US";
+    if (idHits > enHits) return "id-ID";
+    return voiceLang;
+  };
+
+  const stopSpeaking = () => {
+    if (hasTTS) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore browser speech synthesis cancel errors
+      }
+    }
+    if (activeSpeakBtn) {
+      activeSpeakBtn.classList.remove("is-speaking");
+      activeSpeakBtn.setAttribute("aria-pressed", "false");
+      activeSpeakBtn = null;
+    }
+  };
+
+  const speakText = (rawText, triggerBtn = null) => {
+    if (!hasTTS) return;
+    const clean = stripForSpeech(rawText);
+    if (!clean) return;
+
+    const wasSameBtn = triggerBtn && activeSpeakBtn === triggerBtn;
+    stopSpeaking();
+    if (wasSameBtn) return;
+
+    try {
+      const utter = new SpeechSynthesisUtterance(clean);
+      const targetLang = detectSpeechLang(clean);
+      utter.lang = targetLang;
+      utter.rate = 1.03;
+      utter.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      const langPrefix = targetLang.slice(0, 2).toLowerCase();
+      const matchedVoice =
+        voices.find((v) => v.lang?.toLowerCase().startsWith(langPrefix) && /natural|google|samantha|damayanti/i.test(v.name)) ||
+        voices.find((v) => v.lang?.toLowerCase().startsWith(langPrefix));
+      if (matchedVoice) {
+        utter.voice = matchedVoice;
+      }
+
+      if (triggerBtn) {
+        activeSpeakBtn = triggerBtn;
+        triggerBtn.classList.add("is-speaking");
+        triggerBtn.setAttribute("aria-pressed", "true");
+      }
+
+      const cleanup = () => {
+        if (activeSpeakBtn === triggerBtn || !triggerBtn) {
+          if (activeSpeakBtn) {
+            activeSpeakBtn.classList.remove("is-speaking");
+            activeSpeakBtn.setAttribute("aria-pressed", "false");
+          }
+          activeSpeakBtn = null;
+        }
+      };
+
+      utter.onend = cleanup;
+      utter.onerror = cleanup;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      stopSpeaking();
+    }
+  };
+
+  const syncVoiceReplyUI = () => {
+    if (!voiceReplyToggle) return;
+    if (!hasTTS) {
+      voiceReplyToggle.classList.add("hidden");
+      return;
+    }
+    voiceReplyToggle.classList.toggle("is-active", autoSpeakReplies);
+    voiceReplyToggle.setAttribute("aria-pressed", autoSpeakReplies ? "true" : "false");
+  };
+
+  const stopListening = () => {
+    isListening = false;
+    micBtn?.classList.remove("is-listening");
+    micBtn?.setAttribute("aria-pressed", "false");
+    voiceBanner?.classList.add("hidden");
+    if (recognition) {
+      try {
+        recognition.stop();
+      } catch {
+        // Ignore stop errors
+      }
+    }
+  };
+
+  const startListening = () => {
+    if (!SpeechRecognitionCtor || isBusy) return;
+    stopSpeaking();
+
+    try {
+      recognition = new SpeechRecognitionCtor();
+      recognition.lang = voiceLang;
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.maxAlternatives = 1;
+      finalSpeechBuffer = "";
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn?.classList.add("is-listening");
+        micBtn?.setAttribute("aria-pressed", "true");
+        voiceBanner?.classList.remove("hidden");
+        if (voiceStateLabel) {
+          voiceStateLabel.textContent = voiceLang === "id-ID" ? "Mendengarkan (ID)..." : "Listening (EN)...";
+        }
+        if (voiceTranscriptEl) {
+          voiceTranscriptEl.textContent =
+            voiceLang === "id-ID" ? "Bicara pertanyaanmu sekarang..." : "Speak your question now...";
+        }
+      };
+
+      recognition.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0]?.transcript || "";
+          if (event.results[i].isFinal) {
+            finalSpeechBuffer += `${piece} `;
+          } else {
+            interim += piece;
+          }
+        }
+        const preview = (finalSpeechBuffer + interim).trim();
+        if (preview && voiceTranscriptEl) {
+          voiceTranscriptEl.textContent = `"${preview}"`;
+        }
+      };
+
+      recognition.onerror = (event) => {
+        const err = event?.error || "";
+        stopListening();
+        if (err === "not-allowed" || err === "service-not-allowed") {
+          appendMessage(
+            "bot",
+            "Izin mikrofon ditolak browser. Aktifkan izin mic di address bar untuk memakai **Voice Mode**, atau langsung ketik pertanyaanmu."
+          );
+        }
+      };
+
+      recognition.onend = () => {
+        const spoken = finalSpeechBuffer.trim();
+        isListening = false;
+        micBtn?.classList.remove("is-listening");
+        micBtn?.setAttribute("aria-pressed", "false");
+        voiceBanner?.classList.add("hidden");
+
+        if (spoken.length >= 2) {
+          if (hasTTS && !autoSpeakReplies) {
+            autoSpeakReplies = true;
+            syncVoiceReplyUI();
+          }
+          handleAskSubmit(spoken, { speakResponse: true });
+        }
+      };
+
+      recognition.start();
+    } catch {
+      stopListening();
+    }
+  };
+
+  if (!SpeechRecognitionCtor && micBtn) {
+    micBtn.classList.add("hidden");
+  }
+  syncVoiceReplyUI();
 
   const escapeHtml = (str) =>
     String(str ?? "")
@@ -265,13 +477,29 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
   };
 
-  const appendMessage = (role, text) => {
+  const appendMessage = (role, text, options = {}) => {
     const row = document.createElement("div");
     row.className = `ask-msg ask-msg-${role}`;
-    row.innerHTML = `<div class="ask-bubble">${formatRichText(text)}</div>`;
+    const speakButtonHtml =
+      role === "bot" && hasTTS && options.speakable !== false
+        ? `<button type="button" class="ask-speak-btn" aria-label="Bacakan jawaban" aria-pressed="false" title="Dengarkan jawaban">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2.8 6.2H5.2L8.4 3.6V12.4L5.2 9.8H2.8V6.2Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+              <path d="M10.8 5.9C11.6 6.6 12 7.3 12 8C12 8.7 11.6 9.4 10.8 10.1" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            </svg>
+          </button>`
+        : "";
+
+    row.innerHTML = `<div class="ask-bubble"><div class="ask-bubble-text">${formatRichText(text)}</div>${speakButtonHtml}</div>`;
+
+    const speakBtn = row.querySelector(".ask-speak-btn");
+    if (speakBtn) {
+      speakBtn.addEventListener("click", () => speakText(text, speakBtn));
+    }
+
     messagesEl.appendChild(row);
     scrollToBottom();
-    return row;
+    return { row, speakBtn };
   };
 
   const showTypingIndicator = () => {
@@ -301,13 +529,17 @@
       .join("");
   };
 
-  const handleAskSubmit = async (rawText) => {
+  const handleAskSubmit = async (rawText, opts = {}) => {
     const text = rawText.trim();
     if (!text || isBusy) return;
+
+    if (isListening) stopListening();
+    stopSpeaking();
 
     isBusy = true;
     input.value = "";
     sendBtn.disabled = true;
+    if (micBtn) micBtn.disabled = true;
 
     appendMessage("user", text);
     const typingEl = showTypingIndicator();
@@ -316,11 +548,14 @@
       const data = await sendMessageToAI(text, "ask");
       typingEl.remove();
       const replyText = data?.reply || "Maaf, saya belum mendapat respons. Silakan coba lagi.";
-      appendMessage("bot", replyText);
+      const { speakBtn } = appendMessage("bot", replyText);
       conversationHistory.push({ role: "user", content: text });
       conversationHistory.push({ role: "assistant", content: replyText });
       if (conversationHistory.length > 12) {
         conversationHistory.splice(0, conversationHistory.length - 12);
+      }
+      if (autoSpeakReplies || opts.speakResponse) {
+        speakText(replyText, speakBtn);
       }
     } catch {
       typingEl.remove();
@@ -328,6 +563,7 @@
     } finally {
       isBusy = false;
       sendBtn.disabled = false;
+      if (micBtn) micBtn.disabled = false;
       input.focus();
     }
   };
@@ -430,11 +666,41 @@
   const closeWindow = () => {
     if (!isOpen) return;
     isOpen = false;
+    stopListening();
+    stopSpeaking();
     win.classList.add("hidden");
     win.setAttribute("aria-hidden", "true");
     fab.classList.remove("is-open");
     fab.setAttribute("aria-expanded", "false");
   };
+
+  // Voice Mode listeners
+  micBtn?.addEventListener("click", () => {
+    if (isListening) {
+      stopListening();
+    } else {
+      startListening();
+    }
+  });
+
+  voiceStopBtn?.addEventListener("click", stopListening);
+
+  voiceLangBtn?.addEventListener("click", () => {
+    voiceLang = voiceLang === "id-ID" ? "en-US" : "id-ID";
+    voiceLangBtn.textContent = voiceLang === "id-ID" ? "ID" : "EN";
+    if (isListening) {
+      stopListening();
+      setTimeout(startListening, 180);
+    }
+  });
+
+  voiceReplyToggle?.addEventListener("click", () => {
+    autoSpeakReplies = !autoSpeakReplies;
+    if (!autoSpeakReplies) {
+      stopSpeaking();
+    }
+    syncVoiceReplyUI();
+  });
 
   // Event listeners
   fab.addEventListener("click", () => {
@@ -487,6 +753,6 @@
   renderQuickChips();
   appendMessage(
     "bot",
-    "Halo! 👋 Saya asisten virtual **Taufik**. Pilih pertanyaan cepat di bawah, tanyakan apa saja, atau pindah ke **Recruiter Mode** untuk cek kecocokan Job Description."
+    "Halo! 👋 Saya asisten virtual **Taufik**. Ketik pertanyaan, klik ikon **🎙️ Mic** untuk ngobrol pakai suara, atau pindah ke **Recruiter Mode** untuk cek kecocokan Job Description."
   );
 })();

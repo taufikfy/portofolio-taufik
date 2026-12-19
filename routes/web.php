@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PortfolioController::class, 'index'])->name('home');
 Route::get('/cv', [PortfolioController::class, 'cv'])->name('cv.download');
+Route::post('/cv/tailor', [PortfolioController::class, 'tailorCv'])
+    ->middleware('throttle:10,5')
+    ->name('cv.tailor');
 Route::get('/github-contributions', [PortfolioController::class, 'githubContributions'])
     ->middleware('throttle:60,1')
     ->name('github.contributions');
