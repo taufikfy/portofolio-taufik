@@ -21,7 +21,7 @@
     </nav>
 
     <div class="admin-topbar-actions">
-      <a href="{{ route('home') }}#{{ $previewHash ?? 'projects' }}" target="_blank" rel="noreferrer" class="btn-secondary">Lihat Portofolio ↗</a>
+      <a href="{{ route('home') }}#{{ $previewHash ?? 'projects' }}" target="_blank" rel="noreferrer" class="btn-secondary"><span class="hide-xs">Lihat </span>Portofolio ↗</a>
       <form action="{{ route('admin.logout') }}" method="POST">
         @csrf
         <button type="submit" class="btn-secondary">Logout</button>
@@ -45,3 +45,11 @@
     </div>
   @endif
 </header>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var activeTab = document.querySelector('.admin-tabs .admin-tab.active');
+    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+      activeTab.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });
+    }
+  });
+</script>
