@@ -41,15 +41,19 @@
   let isBusy = false;
   const conversationHistory = [];
 
-  // Voice Mode state (100% browser-side: Web Speech API STT + TTS)
+  // Voice Mode state (STT via Web Speech API + Neural TTS via ElevenLabs /ask-taufik/speak with browser fallback)
   const SpeechRecognitionCtor =
     window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  const hasTTS = typeof window !== "undefined" && "speechSynthesis" in window;
+  const hasBrowserTTS = typeof window !== "undefined" && "speechSynthesis" in window;
+  const hasTTS = typeof Audio !== "undefined" || hasBrowserTTS;
+  const audioUrlCache = new Map();
   let recognition = null;
   let isListening = false;
   let autoSpeakReplies = false;
   let voiceLang = "id-ID"; // Toggleable between id-ID and en-US
   let activeSpeakBtn = null;
+  let currentAudio = null;
+  let speakRequestSeq = 0;
   let finalSpeechBuffer = "";
   let latestSpeechPreview = "";
   let speechErrorHappened = false;
@@ -78,8 +82,24 @@
     return voiceLang;
   };
 
+  const resetSpeakBtn = (btn) => {
+    if (!btn) return;
+    btn.classList.remove("is-speaking");
+    btn.setAttribute("aria-pressed", "false");
+  };
+
   const stopSpeaking = () => {
-    if (hasTTS) {
+    speakRequestSeq += 1;
+    if (currentAudio) {
+      try {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+      } catch {
+        // Ignore pause errors
+      }
+      currentAudio = null;
+    }
+    if (hasBrowserTTS) {
       try {
         window.speechSynthesis.cancel();
       } catch {
@@ -87,49 +107,36 @@
       }
     }
     if (activeSpeakBtn) {
-      activeSpeakBtn.classList.remove("is-speaking");
-      activeSpeakBtn.setAttribute("aria-pressed", "false");
+      resetSpeakBtn(activeSpeakBtn);
       activeSpeakBtn = null;
     }
   };
 
-  const speakText = (rawText, triggerBtn = null) => {
-    if (!hasTTS) return;
-    const clean = stripForSpeech(rawText);
-    if (!clean) return;
-
-    const wasSameBtn = triggerBtn && activeSpeakBtn === triggerBtn;
-    stopSpeaking();
-    if (wasSameBtn) return;
+  const speakWithBrowserFallback = (clean, triggerBtn, seqId) => {
+    if (!hasBrowserTTS || seqId !== speakRequestSeq) {
+      if (seqId === speakRequestSeq) stopSpeaking();
+      return;
+    }
 
     try {
       const utter = new SpeechSynthesisUtterance(clean);
       const targetLang = detectSpeechLang(clean);
       utter.lang = targetLang;
-      utter.rate = 1.03;
+      utter.rate = 1.02;
       utter.pitch = 1.0;
 
       const voices = window.speechSynthesis.getVoices?.() || [];
       const langPrefix = targetLang.slice(0, 2).toLowerCase();
       const matchedVoice =
-        voices.find((v) => v.lang?.toLowerCase().startsWith(langPrefix) && /natural|google|samantha|damayanti/i.test(v.name)) ||
+        voices.find((v) => v.lang?.toLowerCase().startsWith(langPrefix) && /natural|online|google|ardi|samantha|damayanti/i.test(v.name)) ||
         voices.find((v) => v.lang?.toLowerCase().startsWith(langPrefix));
       if (matchedVoice) {
         utter.voice = matchedVoice;
       }
 
-      if (triggerBtn) {
-        activeSpeakBtn = triggerBtn;
-        triggerBtn.classList.add("is-speaking");
-        triggerBtn.setAttribute("aria-pressed", "true");
-      }
-
       const cleanup = () => {
-        if (activeSpeakBtn === triggerBtn || !triggerBtn) {
-          if (activeSpeakBtn) {
-            activeSpeakBtn.classList.remove("is-speaking");
-            activeSpeakBtn.setAttribute("aria-pressed", "false");
-          }
+        if (seqId === speakRequestSeq) {
+          resetSpeakBtn(activeSpeakBtn);
           activeSpeakBtn = null;
         }
       };
@@ -138,8 +145,104 @@
       utter.onerror = cleanup;
       window.speechSynthesis.speak(utter);
     } catch {
-      stopSpeaking();
+      if (seqId === speakRequestSeq) stopSpeaking();
     }
+  };
+
+  const playAudioBlobUrl = (blobUrl, triggerBtn, seqId, fallbackClean) => {
+    if (seqId !== speakRequestSeq) return;
+    try {
+      const audio = new Audio(blobUrl);
+      currentAudio = audio;
+
+      const cleanup = () => {
+        if (currentAudio === audio) {
+          currentAudio = null;
+        }
+        if (seqId === speakRequestSeq) {
+          resetSpeakBtn(activeSpeakBtn);
+          activeSpeakBtn = null;
+        }
+      };
+
+      audio.onended = cleanup;
+      audio.onerror = () => {
+        cleanup();
+        speakWithBrowserFallback(fallbackClean, triggerBtn, seqId);
+      };
+
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          if (currentAudio === audio) currentAudio = null;
+          speakWithBrowserFallback(fallbackClean, triggerBtn, seqId);
+        });
+      }
+    } catch {
+      speakWithBrowserFallback(fallbackClean, triggerBtn, seqId);
+    }
+  };
+
+  const speakText = async (rawText, triggerBtn = null) => {
+    if (!hasTTS) return;
+    const clean = stripForSpeech(rawText);
+    if (!clean) return;
+
+    const wasSameBtn = triggerBtn && activeSpeakBtn === triggerBtn;
+    stopSpeaking();
+    if (wasSameBtn) return;
+
+    const seqId = speakRequestSeq;
+    if (triggerBtn) {
+      activeSpeakBtn = triggerBtn;
+      triggerBtn.classList.add("is-speaking");
+      triggerBtn.setAttribute("aria-pressed", "true");
+    }
+
+    // 1. Instant replay from in-memory tab cache (0ms, 0 API credits)
+    const cachedUrl = audioUrlCache.get(clean);
+    if (cachedUrl) {
+      playAudioBlobUrl(cachedUrl, triggerBtn, seqId, clean);
+      return;
+    }
+
+    // 2. Try ElevenLabs Neural TTS endpoint (/ask-taufik/speak)
+    try {
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+      const res = await fetch("/ask-taufik/speak", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "audio/mpeg, application/json",
+          "X-CSRF-TOKEN": csrfToken,
+        },
+        body: JSON.stringify({ text: clean }),
+      });
+
+      if (seqId !== speakRequestSeq) return;
+
+      const contentType = (res.headers.get("content-type") || "").toLowerCase();
+      if (res.ok && contentType.includes("audio/")) {
+        const blob = await res.blob();
+        if (seqId !== speakRequestSeq) return;
+        if (blob.size > 256) {
+          const url = URL.createObjectURL(blob);
+          if (audioUrlCache.size > 20) {
+            const firstKey = audioUrlCache.keys().next().value;
+            URL.revokeObjectURL(audioUrlCache.get(firstKey));
+            audioUrlCache.delete(firstKey);
+          }
+          audioUrlCache.set(clean, url);
+          playAudioBlobUrl(url, triggerBtn, seqId, clean);
+          return;
+        }
+      }
+    } catch {
+      // Fall through cleanly to browser TTS fallback below
+    }
+
+    // 3. Seamless browser fallback when ElevenLabs key is unset or monthly credits are exhausted
+    speakWithBrowserFallback(clean, triggerBtn, seqId);
   };
 
   const syncVoiceReplyUI = () => {
@@ -171,7 +274,7 @@
     stopSpeaking();
 
     // Pre-warm speechSynthesis inside user gesture so Safari/iOS allows speaking after async fetch
-    if (hasTTS) {
+    if (hasBrowserTTS) {
       try {
         window.speechSynthesis.getVoices?.();
         const unlock = new SpeechSynthesisUtterance("");

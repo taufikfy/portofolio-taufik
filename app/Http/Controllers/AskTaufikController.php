@@ -4,13 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Services\AnalyticsService;
 use App\Services\AskTaufikAiService;
+use App\Services\ElevenLabsTtsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class AskTaufikController extends Controller
 {
     public function __construct(
         private readonly AskTaufikAiService $aiService,
+        private readonly ElevenLabsTtsService $ttsService,
         private readonly AnalyticsService $analytics
     ) {
     }
@@ -43,5 +46,22 @@ class AskTaufikController extends Controller
         }
 
         return response()->json($result);
+    }
+
+    public function speak(Request $request): Response|JsonResponse
+    {
+        $validated = $request->validate([
+            'text' => ['required', 'string', 'min:1', 'max:1500'],
+        ]);
+
+        $audio = $this->ttsService->synthesize((string) $validated['text']);
+        if ($audio === null) {
+            return response()->json(['fallback' => true], 200);
+        }
+
+        return response($audio, 200, [
+            'Content-Type' => 'audio/mpeg',
+            'Cache-Control' => 'private, max-age=1800',
+        ]);
     }
 }

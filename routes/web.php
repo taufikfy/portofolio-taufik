@@ -26,6 +26,9 @@ Route::post('/contact', [ContactController::class, 'store'])
 Route::post('/ask-taufik', [AskTaufikController::class, 'chat'])
     ->middleware('throttle:20,1')
     ->name('ask.taufik');
+Route::post('/ask-taufik/speak', [AskTaufikController::class, 'speak'])
+    ->middleware('throttle:15,1')
+    ->name('ask.taufik.speak');
 Route::post('/neurovision/predict', [NeuroVisionController::class, 'predict'])
     ->middleware('throttle:10,1')
     ->name('neurovision.predict');
