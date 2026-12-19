@@ -9,6 +9,22 @@ use Throwable;
 
 class GitHubContributionsService
 {
+    public function cachedOrPlaceholder(string $username): array
+    {
+        $username = trim($username) ?: 'taufikfy';
+        $cacheKey = 'github_contributions_v1_' . strtolower($username);
+        $cached = Cache::get($cacheKey);
+
+        if (is_array($cached) && ! empty($cached['cells'])) {
+            return $cached;
+        }
+
+        $placeholder = $this->fallbackCalendar($username);
+        $placeholder['source'] = 'loading';
+
+        return $placeholder;
+    }
+
     public function fetch(string $username): array
     {
         $username = trim($username) ?: 'taufikfy';

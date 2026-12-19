@@ -1,3 +1,4 @@
+<div id="adminNavProgress" class="admin-nav-progress" aria-hidden="true"></div>
 <header class="admin-topbar">
   <div class="admin-container admin-topbar-inner">
     <div class="admin-brand">
@@ -51,5 +52,35 @@
     if (activeTab && typeof activeTab.scrollIntoView === 'function') {
       activeTab.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });
     }
+
+    // Hover & touchstart prefetch so switching Admin tabs feels near-instant
+    var prefetched = {};
+    var prefetchUrl = function (href) {
+      if (!href || prefetched[href]) return;
+      prefetched[href] = true;
+      var link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.as = 'document';
+      link.href = href;
+      document.head.appendChild(link);
+    };
+
+    var progressBar = document.getElementById('adminNavProgress');
+    var startProgress = function () {
+      if (!progressBar) return;
+      progressBar.classList.add('is-loading');
+    };
+
+    document.querySelectorAll('.admin-tabs .admin-tab').forEach(function (tab) {
+      if (tab.classList.contains('active')) return;
+      var href = tab.getAttribute('href');
+      tab.addEventListener('mouseenter', function () { prefetchUrl(href); }, { passive: true, once: true });
+      tab.addEventListener('touchstart', function () { prefetchUrl(href); }, { passive: true, once: true });
+      tab.addEventListener('click', startProgress);
+    });
+
+    document.querySelectorAll('form.admin-form').forEach(function (form) {
+      form.addEventListener('submit', startProgress);
+    });
   });
 </script>

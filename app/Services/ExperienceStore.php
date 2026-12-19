@@ -22,6 +22,15 @@ class ExperienceStore
         $this->uploadDir = public_path('images/experiences');
     }
 
+    public function warmSpec(): array
+    {
+        return [
+            'jsonPath' => $this->storagePath,
+            'seedProvider' => fn () => $this->normalizedDefaults(),
+            'normalizer' => fn (array $item) => $this->normalizeItem($item),
+        ];
+    }
+
     public function all(): array
     {
         return $this->repository->all(

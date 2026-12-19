@@ -237,5 +237,27 @@
       @endforeach
     </section>
   </article>
+
+  <script>
+    (function () {
+      var fire = function () {
+        fetch('/analytics/event', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+          },
+          body: JSON.stringify({ event_type: 'cv_view', target: '/cv' }),
+          keepalive: true
+        }).catch(function () {});
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(fire);
+      } else {
+        setTimeout(fire, 400);
+      }
+    })();
+  </script>
 </body>
 </html>

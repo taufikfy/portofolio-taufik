@@ -19,10 +19,19 @@ class AdminInsightsController extends Controller
 
     public function index(): View
     {
+        $messages = $this->messages->all();
+        $unreadCount = 0;
+        foreach ($messages as $m) {
+            if (empty($m['is_read'])) {
+                $unreadCount++;
+            }
+        }
+
         return view('admin.insights', [
             'profile' => config('portfolio'),
             'analytics' => $this->analytics->summary(),
-            'messages' => $this->messages->all(),
+            'messages' => $messages,
+            'unreadMessagesCount' => $unreadCount,
         ]);
     }
 
@@ -47,7 +56,7 @@ class AdminInsightsController extends Controller
     public function trackEvent(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'event_type' => ['required', 'in:project_click,neurovision_live'],
+            'event_type' => ['required', 'in:page_view,cv_view,project_click,neurovision_live'],
             'target' => ['nullable', 'string', 'max:160'],
         ]);
 

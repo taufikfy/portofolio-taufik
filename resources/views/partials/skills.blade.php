@@ -139,9 +139,10 @@
           </a>
 
           <div class="github-contrib-actions">
-            @if(!is_null($githubContributions['total']))
-              <span class="github-contrib-total">{{ number_format($githubContributions['total']) }} contributions / yr</span>
-            @endif
+            <span
+              id="githubContribTotal"
+              class="github-contrib-total {{ is_null($githubContributions['total']) ? 'hidden' : '' }}"
+            >@if(!is_null($githubContributions['total'])){{ number_format($githubContributions['total']) }} contributions / yr @endif</span>
             <button
               type="button"
               id="githubSnakeToggle"

@@ -6,6 +6,7 @@
   const progressBar = document.getElementById("githubSnakeProgress");
   const toggleBtn = document.getElementById("githubSnakeToggle");
   const toggleLabel = document.getElementById("githubSnakeBadgeLabel");
+  const totalEl = document.getElementById("githubContribTotal");
 
   if (!dataEl || !canvas || !stage) return;
 
@@ -16,8 +17,8 @@
     return;
   }
 
-  const cols = Number(payload.cols) || 53;
-  const rows = Number(payload.rows) || 7;
+  let cols = Number(payload.cols) || 53;
+  let rows = Number(payload.rows) || 7;
   const rawCells = Array.isArray(payload.cells) ? payload.cells : [];
   if (rawCells.length === 0) return;
 
@@ -25,27 +26,42 @@
   if (!ctx) return;
 
   // Map grid[row][col] -> { date, baseLevel, level }
-  const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
-  const activeCoords = [];
+  let grid = [];
+  let activeCoords = [];
 
-  for (const cell of rawCells) {
-    const r = Number(cell.row);
-    const c = Number(cell.col);
-    const level = Math.max(0, Math.min(4, Number(cell.level) || 0));
-    if (r >= 0 && r < rows && c >= 0 && c < cols) {
-      grid[r][c] = {
-        row: r,
-        col: c,
-        date: String(cell.date || ""),
-        baseLevel: level,
-        level,
-        pop: 0,
-      };
-      if (level > 0) {
-        activeCoords.push({ row: r, col: c });
+  const hydratePayload = (nextPayload) => {
+    cols = Number(nextPayload.cols) || 53;
+    rows = Number(nextPayload.rows) || 7;
+    const cells = Array.isArray(nextPayload.cells) ? nextPayload.cells : [];
+    grid = Array.from({ length: rows }, () => Array(cols).fill(null));
+    activeCoords = [];
+
+    for (const cell of cells) {
+      const r = Number(cell.row);
+      const c = Number(cell.col);
+      const level = Math.max(0, Math.min(4, Number(cell.level) || 0));
+      if (r >= 0 && r < rows && c >= 0 && c < cols) {
+        grid[r][c] = {
+          row: r,
+          col: c,
+          date: String(cell.date || ""),
+          baseLevel: level,
+          level,
+          pop: 0,
+        };
+        if (level > 0) {
+          activeCoords.push({ row: r, col: c });
+        }
       }
     }
-  }
+
+    if (totalEl && typeof nextPayload.total === "number" && nextPayload.total >= 0) {
+      totalEl.textContent = `${nextPayload.total.toLocaleString("en-US")} contributions / yr`;
+      totalEl.classList.remove("hidden");
+    }
+  };
+
+  hydratePayload(payload);
 
   // Light editorial sage/white/lime/charcoal palette
   const LEVEL_COLORS = [
@@ -434,6 +450,18 @@
   layoutCanvas();
   resetCycle();
   syncToggleUI();
+
+  if (payload.source === "loading") {
+    fetch("/github-contributions", { headers: { Accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((live) => {
+        if (!live || !Array.isArray(live.cells) || live.cells.length === 0) return;
+        hydratePayload(live);
+        layoutCanvas();
+        resetCycle();
+      })
+      .catch(() => {});
+  }
 
   if (typeof ResizeObserver !== "undefined") {
     const ro = new ResizeObserver(() => layoutCanvas());

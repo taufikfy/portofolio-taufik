@@ -16,6 +16,15 @@ class SkillStore
         $this->storagePath = storage_path('app/skills.json');
     }
 
+    public function warmSpec(): array
+    {
+        return [
+            'jsonPath' => $this->storagePath,
+            'seedProvider' => fn () => $this->normalizedDefaults(),
+            'normalizer' => fn (array $item) => $this->normalizeItem($item),
+        ];
+    }
+
     public function all(): array
     {
         return $this->repository->all(

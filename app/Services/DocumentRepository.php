@@ -2,47 +2,168 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Throwable;
 
 class DocumentRepository
 {
+    /** @var array<string, array<int, array<string, mixed>>> */
+    private array $memoryCache = [];
+
     public function __construct(private readonly PostgresDatabase $pg)
     {
+    }
+
+    /**
+     * Warm all three portfolio tables in a SINGLE PostgreSQL round-trip
+     * (used on public home / CV pages to avoid 3 sequential network calls).
+     *
+     * @param array<string, array{jsonPath: string, seedProvider: callable, normalizer: callable}> $specs
+     */
+    public function warmCollections(array $specs): void
+    {
+        $missing = [];
+        foreach (array_keys($specs) as $table) {
+            if (isset($this->memoryCache[$table])) {
+                continue;
+            }
+            $cached = Cache::get($this->cacheKey($table));
+            if (is_array($cached) && count($cached) > 0) {
+                $this->memoryCache[$table] = $cached;
+                continue;
+            }
+            $missing[] = $table;
+        }
+
+        if (count($missing) <= 1) {
+            return;
+        }
+
+        $conn = $this->pg->connection();
+        if ($conn === null) {
+            return;
+        }
+
+        $allowed = ['projects', 'experiences', 'skills'];
+        $parts = [];
+        foreach ($missing as $table) {
+            if (! in_array($table, $allowed, true)) {
+                continue;
+            }
+            $parts[] = "(SELECT COALESCE(json_agg(t ORDER BY sort_order), '[]'::json) FROM {$table} t) AS {$table}";
+        }
+
+        if (empty($parts)) {
+            return;
+        }
+
+        $sql = 'SELECT ' . implode(', ', $parts);
+
+        try {
+            $row = (array) $conn->selectOne($sql);
+        } catch (Throwable $e) {
+            if ($this->pg->isMissingSchemaError($e)) {
+                try {
+                    $this->pg->ensureSchema($conn);
+                    $row = (array) $conn->selectOne($sql);
+                } catch (Throwable) {
+                    return;
+                }
+            } else {
+                return;
+            }
+        }
+
+        foreach ($missing as $table) {
+            if (! array_key_exists($table, $row)) {
+                continue;
+            }
+
+            $raw = $row[$table];
+            $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
+            if (! is_array($decoded) || count($decoded) === 0) {
+                continue;
+            }
+
+            $normalizer = $specs[$table]['normalizer'];
+            $items = [];
+            foreach ($decoded as $itemRow) {
+                if (is_array($itemRow)) {
+                    $items[] = $normalizer($this->decodeRow($table, $itemRow));
+                }
+            }
+
+            $items = array_values($items);
+            $this->memoryCache[$table] = $items;
+            Cache::put($this->cacheKey($table), $items, 60);
+        }
     }
 
     /**
      * Load all ordered rows from PostgreSQL (auto-seeding from local JSON/defaults if empty),
      * falling back gracefully to local JSON when PostgreSQL is not yet connected.
      */
-    public function all(string $tableName, string $jsonPath, callable $seedProvider, callable $normalizer): array
+    public function all(string $tableName, string $jsonPath, callable $seedProvider, callable $normalizer, bool $bypassCache = false): array
     {
+        if (! $bypassCache && isset($this->memoryCache[$tableName])) {
+            return $this->memoryCache[$tableName];
+        }
+
+        if (! $bypassCache) {
+            $cached = Cache::get($this->cacheKey($tableName));
+            if (is_array($cached) && count($cached) > 0) {
+                $this->memoryCache[$tableName] = $cached;
+
+                return $cached;
+            }
+        }
+
         $conn = $this->pg->connection();
 
         if ($conn !== null) {
             try {
-                $count = $conn->table($tableName)->count();
-
-                if ($count === 0) {
-                    $seedItems = $this->readLocalJson($jsonPath) ?? $seedProvider();
-                    $normalized = array_values(array_map($normalizer, $seedItems));
-                    $this->seedTable($conn, $tableName, $normalized);
-
-                    return $normalized;
-                }
-
                 $rows = $conn->table($tableName)
                     ->orderBy('sort_order')
                     ->get();
-
-                $items = [];
-                foreach ($rows as $row) {
-                    $items[] = $normalizer($this->decodeRow($tableName, (array) $row));
+            } catch (Throwable $e) {
+                if ($this->pg->isMissingSchemaError($e)) {
+                    try {
+                        $this->pg->ensureSchema($conn);
+                        $rows = $conn->table($tableName)
+                            ->orderBy('sort_order')
+                            ->get();
+                    } catch (Throwable) {
+                        $rows = null;
+                    }
+                } else {
+                    $rows = null;
                 }
+            }
 
-                return array_values($items);
-            } catch (Throwable) {
-                // Fall back to local JSON below if PostgreSQL errors mid-request.
+            if ($rows !== null) {
+                try {
+                    if ($rows->isEmpty()) {
+                        $seedItems = $this->readLocalJson($jsonPath) ?? $seedProvider();
+                        $normalized = array_values(array_map($normalizer, $seedItems));
+                        $this->seedTable($conn, $tableName, $normalized);
+                        $this->storeCache($tableName, $normalized);
+
+                        return $normalized;
+                    }
+
+                    $items = [];
+                    foreach ($rows as $row) {
+                        $items[] = $normalizer($this->decodeRow($tableName, (array) $row));
+                    }
+
+                    $items = array_values($items);
+                    $this->storeCache($tableName, $items);
+
+                    return $items;
+                } catch (Throwable) {
+                    // Fall back to local JSON below if PostgreSQL errors mid-request.
+                }
             }
         }
 
@@ -65,14 +186,25 @@ class DocumentRepository
         callable $seedProvider,
         callable $normalizer
     ): void {
-        $existing = $this->all($tableName, $jsonPath, $seedProvider, $normalizer);
         $conn = $this->pg->connection();
 
         if ($conn !== null) {
             try {
+                $agg = $prepend
+                    ? $conn->table($tableName)->min('sort_order')
+                    : $conn->table($tableName)->max('sort_order');
+
+                if ($agg === null) {
+                    // Ensure table has initial seed before inserting first custom item
+                    $this->all($tableName, $jsonPath, $seedProvider, $normalizer, true);
+                    $agg = $prepend
+                        ? $conn->table($tableName)->min('sort_order')
+                        : $conn->table($tableName)->max('sort_order');
+                }
+
                 $sortOrder = $prepend
-                    ? ((int) ($conn->table($tableName)->min('sort_order') ?? 1) - 1)
-                    : ((int) ($conn->table($tableName)->max('sort_order') ?? -1) + 1);
+                    ? ((int) ($agg ?? 1) - 1)
+                    : ((int) ($agg ?? -1) + 1);
 
                 $now = now()->toDateTimeString();
                 $payload = $this->encodeRow($tableName, $item);
@@ -81,6 +213,7 @@ class DocumentRepository
                 $payload['updated_at'] = $now;
 
                 $conn->table($tableName)->insert($payload);
+                $this->invalidateCache($tableName);
 
                 return;
             } catch (Throwable) {
@@ -88,12 +221,14 @@ class DocumentRepository
             }
         }
 
+        $existing = $this->all($tableName, $jsonPath, $seedProvider, $normalizer, true);
         if ($prepend) {
             array_unshift($existing, $item);
         } else {
             $existing[] = $item;
         }
         $this->writeLocalJson($jsonPath, $existing);
+        $this->invalidateCache($tableName);
     }
 
     public function replace(
@@ -108,28 +243,29 @@ class DocumentRepository
 
         if ($conn !== null) {
             try {
-                $exists = $conn->table($tableName)->where('id', $id)->exists();
-                if (! $exists) {
-                    return false;
-                }
-
                 $payload = $this->encodeRow($tableName, $item);
                 unset($payload['id']);
                 $payload['updated_at'] = now()->toDateTimeString();
 
-                $conn->table($tableName)->where('id', $id)->update($payload);
+                $affected = $conn->table($tableName)->where('id', $id)->update($payload);
+                if ($affected > 0) {
+                    $this->invalidateCache($tableName);
 
-                return true;
+                    return true;
+                }
+
+                return false;
             } catch (Throwable) {
                 // Fall through to local JSON.
             }
         }
 
-        $items = $this->all($tableName, $jsonPath, $seedProvider, $normalizer);
+        $items = $this->all($tableName, $jsonPath, $seedProvider, $normalizer, true);
         foreach ($items as $index => $existing) {
             if ((string) $existing['id'] === $id) {
                 $items[$index] = $item;
                 $this->writeLocalJson($jsonPath, $items);
+                $this->invalidateCache($tableName);
 
                 return true;
             }
@@ -149,13 +285,18 @@ class DocumentRepository
 
         if ($conn !== null) {
             try {
-                return $conn->table($tableName)->where('id', $id)->delete() > 0;
+                $deleted = $conn->table($tableName)->where('id', $id)->delete() > 0;
+                if ($deleted) {
+                    $this->invalidateCache($tableName);
+                }
+
+                return $deleted;
             } catch (Throwable) {
                 // Fall through to local JSON.
             }
         }
 
-        $items = $this->all($tableName, $jsonPath, $seedProvider, $normalizer);
+        $items = $this->all($tableName, $jsonPath, $seedProvider, $normalizer, true);
         $remaining = [];
         $deleted = false;
 
@@ -169,6 +310,7 @@ class DocumentRepository
 
         if ($deleted) {
             $this->writeLocalJson($jsonPath, $remaining);
+            $this->invalidateCache($tableName);
         }
 
         return $deleted;
@@ -182,7 +324,7 @@ class DocumentRepository
         callable $seedProvider,
         callable $normalizer
     ): bool {
-        $items = $this->all($tableName, $jsonPath, $seedProvider, $normalizer);
+        $items = $this->all($tableName, $jsonPath, $seedProvider, $normalizer, true);
         $count = count($items);
         $currentIndex = null;
 
@@ -208,14 +350,25 @@ class DocumentRepository
         if ($conn !== null) {
             try {
                 $now = now()->toDateTimeString();
+                $cases = [];
+                $bindings = [];
+                $ids = [];
+
                 foreach ($items as $order => $item) {
-                    $conn->table($tableName)
-                        ->where('id', (string) $item['id'])
-                        ->update([
-                            'sort_order' => $order,
-                            'updated_at' => $now,
-                        ]);
+                    $itemId = (string) $item['id'];
+                    $cases[] = 'WHEN ? THEN ?::integer';
+                    $bindings[] = $itemId;
+                    $bindings[] = $order;
+                    $ids[] = $itemId;
                 }
+
+                $bindings[] = $now;
+                $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+                $bindings = array_merge($bindings, $ids);
+
+                $sql = "UPDATE {$tableName} SET sort_order = CASE id " . implode(' ', $cases) . " END, updated_at = ? WHERE id IN ({$placeholders})";
+                $conn->update($sql, $bindings);
+                $this->invalidateCache($tableName);
 
                 return true;
             } catch (Throwable) {
@@ -224,8 +377,26 @@ class DocumentRepository
         }
 
         $this->writeLocalJson($jsonPath, $items);
+        $this->invalidateCache($tableName);
 
         return true;
+    }
+
+    private function cacheKey(string $tableName): string
+    {
+        return 'portfolio_doc_v2_' . $tableName;
+    }
+
+    private function storeCache(string $tableName, array $items): void
+    {
+        $this->memoryCache[$tableName] = $items;
+        Cache::put($this->cacheKey($tableName), $items, 60);
+    }
+
+    private function invalidateCache(string $tableName): void
+    {
+        unset($this->memoryCache[$tableName]);
+        Cache::forget($this->cacheKey($tableName));
     }
 
     private function seedTable($conn, string $tableName, array $items): void

@@ -1,17 +1,38 @@
 {
   "version": 2,
   "framework": null,
+  "regions": ["sin1"],
   "functions": {
     "api/index.php": {
       "runtime": "vercel-php@0.8.0"
     }
   },
   "routes": [
-    { "src": "/css/(.*)", "dest": "/public/css/$1" },
-    { "src": "/js/(.*)", "dest": "/public/js/$1" },
-    { "src": "/images/(.*)", "dest": "/public/images/$1" },
-    { "src": "/cv/(.*)", "dest": "/public/cv/$1" },
-    { "src": "/favicon.svg", "dest": "/public/favicon.svg" },
+    {
+      "src": "/css/(.*)",
+      "dest": "/public/css/$1",
+      "headers": { "Cache-Control": "public, max-age=31536000, immutable" }
+    },
+    {
+      "src": "/js/(.*)",
+      "dest": "/public/js/$1",
+      "headers": { "Cache-Control": "public, max-age=31536000, immutable" }
+    },
+    {
+      "src": "/images/(.*)",
+      "dest": "/public/images/$1",
+      "headers": { "Cache-Control": "public, max-age=2592000, stale-while-revalidate=86400" }
+    },
+    {
+      "src": "/cv/(.*)",
+      "dest": "/public/cv/$1",
+      "headers": { "Cache-Control": "public, max-age=86400" }
+    },
+    {
+      "src": "/favicon.svg",
+      "dest": "/public/favicon.svg",
+      "headers": { "Cache-Control": "public, max-age=2592000" }
+    },
     { "src": "/robots.txt", "dest": "/public/robots.txt" },
     { "src": "/(.*)", "dest": "/api/index.php" }
   ]

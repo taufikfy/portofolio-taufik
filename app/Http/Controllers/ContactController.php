@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreContactRequest;
 use App\Mail\ContactInquiryMail;
 use App\Services\AnalyticsService;
+use App\Services\ContactMessageStore;
 use App\Services\PostgresDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -15,7 +16,8 @@ class ContactController extends Controller
 {
     public function __construct(
         private readonly PostgresDatabase $pg,
-        private readonly AnalyticsService $analytics
+        private readonly AnalyticsService $analytics,
+        private readonly ContactMessageStore $messageStore
     ) {
     }
 
@@ -26,18 +28,30 @@ class ContactController extends Controller
 
         $conn = $this->pg->connection();
         if ($conn !== null) {
+            $now = now()->toDateTimeString();
+            $payload = [
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'message' => $validated['message'],
+                'is_read' => false,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
             try {
-                $now = now()->toDateTimeString();
-                $conn->table('contact_messages')->insert([
-                    'name' => $validated['name'],
-                    'email' => $validated['email'],
-                    'message' => $validated['message'],
-                    'is_read' => false,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]);
+                $conn->table('contact_messages')->insert($payload);
+                $this->messageStore->invalidateUnreadCache();
             } catch (Throwable $e) {
-                Log::warning('Failed to persist contact inquiry to PostgreSQL', ['error' => $e->getMessage()]);
+                if ($this->pg->isMissingSchemaError($e)) {
+                    try {
+                        $this->pg->ensureSchema($conn);
+                        $conn->table('contact_messages')->insert($payload);
+                        $this->messageStore->invalidateUnreadCache();
+                    } catch (Throwable $retryError) {
+                        Log::warning('Failed to persist contact inquiry to PostgreSQL', ['error' => $retryError->getMessage()]);
+                    }
+                } else {
+                    Log::warning('Failed to persist contact inquiry to PostgreSQL', ['error' => $e->getMessage()]);
+                }
             }
         }
 

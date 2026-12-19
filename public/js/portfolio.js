@@ -164,7 +164,7 @@
       },
       body: JSON.stringify({
         event_type: "project_click",
-        target: project.title || project.slug || "",
+        target: item.title || item.slug || "",
       }),
       keepalive: true,
     }).catch(() => {});
@@ -363,5 +363,22 @@
       if (heroCustomPhoto) heroCustomPhoto.src = dataUrl;
     };
     reader.readAsDataURL(file);
+  });
+
+  // 9. Non-blocking page_view analytics (keeps SSR HTML instant)
+  const scheduleAnalytics = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
+  scheduleAnalytics(() => {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    if (!csrfToken) return;
+    fetch("/analytics/event", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify({ event_type: "page_view", target: "/" }),
+      keepalive: true,
+    }).catch(() => {});
   });
 })();

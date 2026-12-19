@@ -40,7 +40,6 @@ class PostgresDatabase
         try {
             $conn = DB::connection('pgsql');
             $conn->getPdo();
-            $this->ensureTables($conn);
             $this->available = true;
             $this->lastError = null;
         } catch (Throwable $e) {
@@ -58,6 +57,38 @@ class PostgresDatabase
         }
 
         return DB::connection('pgsql');
+    }
+
+    public function ensureSchema(?ConnectionInterface $conn = null): void
+    {
+        if ($this->schemaEnsured) {
+            return;
+        }
+
+        $marker = sys_get_temp_dir() . '/taufik_pg_schema_v2_' . md5($this->databaseName()) . '.ok';
+        if (is_file($marker)) {
+            $this->schemaEnsured = true;
+
+            return;
+        }
+
+        $conn ??= $this->connection();
+        if ($conn === null) {
+            return;
+        }
+
+        $this->ensureTables($conn);
+        @file_put_contents($marker, (string) time());
+    }
+
+    public function isMissingSchemaError(Throwable $e): bool
+    {
+        $msg = $e->getMessage();
+
+        return str_contains($msg, '42P01')
+            || str_contains($msg, '42703')
+            || str_contains($msg, 'Undefined table')
+            || str_contains($msg, 'does not exist');
     }
 
     public function status(): array
@@ -93,7 +124,7 @@ class PostgresDatabase
             return;
         }
 
-        $conn->statement("
+        $conn->unprepared("
             CREATE TABLE IF NOT EXISTS projects (
                 id VARCHAR(80) PRIMARY KEY,
                 slug VARCHAR(120) NOT NULL,
@@ -109,10 +140,8 @@ class PostgresDatabase
                 sort_order INTEGER NOT NULL DEFAULT 0,
                 created_at TIMESTAMP NULL,
                 updated_at TIMESTAMP NULL
-            )
-        ");
+            );
 
-        $conn->statement("
             CREATE TABLE IF NOT EXISTS experiences (
                 id VARCHAR(80) PRIMARY KEY,
                 org VARCHAR(140) NOT NULL,
@@ -124,10 +153,8 @@ class PostgresDatabase
                 sort_order INTEGER NOT NULL DEFAULT 0,
                 created_at TIMESTAMP NULL,
                 updated_at TIMESTAMP NULL
-            )
-        ");
+            );
 
-        $conn->statement("
             CREATE TABLE IF NOT EXISTS skills (
                 id VARCHAR(80) PRIMARY KEY,
                 title VARCHAR(120) NOT NULL,
@@ -136,10 +163,8 @@ class PostgresDatabase
                 sort_order INTEGER NOT NULL DEFAULT 0,
                 created_at TIMESTAMP NULL,
                 updated_at TIMESTAMP NULL
-            )
-        ");
+            );
 
-        $conn->statement("
             CREATE TABLE IF NOT EXISTS contact_messages (
                 id BIGSERIAL PRIMARY KEY,
                 name VARCHAR(120) NOT NULL,
@@ -148,27 +173,21 @@ class PostgresDatabase
                 is_read BOOLEAN NOT NULL DEFAULT FALSE,
                 created_at TIMESTAMP NULL,
                 updated_at TIMESTAMP NULL
-            )
-        ");
+            );
 
-        $conn->statement("
             ALTER TABLE contact_messages
-            ADD COLUMN IF NOT EXISTS is_read BOOLEAN NOT NULL DEFAULT FALSE
-        ");
+            ADD COLUMN IF NOT EXISTS is_read BOOLEAN NOT NULL DEFAULT FALSE;
 
-        $conn->statement("
             CREATE TABLE IF NOT EXISTS portfolio_events (
                 id BIGSERIAL PRIMARY KEY,
                 event_type VARCHAR(40) NOT NULL,
                 target VARCHAR(160) NOT NULL DEFAULT '',
                 meta VARCHAR(255) NOT NULL DEFAULT '',
                 created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-        ");
+            );
 
-        $conn->statement("
             CREATE INDEX IF NOT EXISTS idx_portfolio_events_type_created
-            ON portfolio_events (event_type, created_at DESC)
+            ON portfolio_events (event_type, created_at DESC);
         ");
 
         $this->schemaEnsured = true;

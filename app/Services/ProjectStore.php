@@ -22,6 +22,15 @@ class ProjectStore
         $this->uploadDir = public_path('images/projects');
     }
 
+    public function warmSpec(): array
+    {
+        return [
+            'jsonPath' => $this->storagePath,
+            'seedProvider' => fn () => $this->normalizedDefaults(),
+            'normalizer' => fn (array $item) => $this->normalizeProject($item),
+        ];
+    }
+
     public function all(): array
     {
         return $this->repository->all(
