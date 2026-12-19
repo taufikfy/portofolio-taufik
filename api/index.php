@@ -1,9 +1,44 @@
 <?php
 
-// Mark serverless Vercel environment explicitly so bootstrap/app.php always uses /tmp/storage
-$_ENV['VERCEL'] = '1';
-$_SERVER['VERCEL'] = '1';
-putenv('VERCEL=1');
+// Inject serverless-safe defaults directly into PHP runtime (only when not overridden in Vercel Project Settings)
+$defaults = [
+    'VERCEL' => '1',
+    'APP_NAME' => 'Taufik Portfolio',
+    'APP_ENV' => 'production',
+    'APP_DEBUG' => 'false',
+    'FORCE_HTTPS' => 'true',
+    'APP_CONFIG_CACHE' => '/tmp/config.php',
+    'APP_EVENTS_CACHE' => '/tmp/events.php',
+    'APP_PACKAGES_CACHE' => '/tmp/packages.php',
+    'APP_ROUTES_CACHE' => '/tmp/routes.php',
+    'APP_SERVICES_CACHE' => '/tmp/services.php',
+    'VIEW_COMPILED_PATH' => '/tmp/storage/framework/views',
+    'CACHE_STORE' => 'file',
+    'SESSION_DRIVER' => 'cookie',
+    'SESSION_SECURE_COOKIE' => 'true',
+    'QUEUE_CONNECTION' => 'sync',
+    'LOG_CHANNEL' => 'stderr',
+    'LOG_LEVEL' => 'warning',
+    'DB_CONNECTION' => 'pgsql',
+    'DB_SSLMODE' => 'require',
+    'PORTFOLIO_GITHUB_USERNAME' => 'taufikfy',
+    'MAIL_MAILER' => 'smtp',
+    'MAIL_SCHEME' => 'smtp',
+    'MAIL_HOST' => 'smtp.gmail.com',
+    'MAIL_PORT' => '587',
+    'MAIL_USERNAME' => 'mohtaufikfb923@gmail.com',
+    'MAIL_FROM_ADDRESS' => 'mohtaufikfb923@gmail.com',
+    'MAIL_FROM_NAME' => 'Taufik Portfolio',
+];
+
+foreach ($defaults as $key => $value) {
+    $current = getenv($key);
+    if ($current === false || $current === '') {
+        putenv("{$key}={$value}");
+        $_ENV[$key] = $value;
+        $_SERVER[$key] = $value;
+    }
+}
 
 // Ensure writable /tmp storage directories exist on Vercel's read-only serverless filesystem
 foreach ([
