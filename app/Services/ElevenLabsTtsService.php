@@ -10,8 +10,8 @@ use Throwable;
 class ElevenLabsTtsService
 {
     private const MAX_CHARS = 600;
-    private const DEFAULT_VOICE_ID = 'bIHbv24MWmeRgasZH58o'; // Will (Laid-back, Warm, Friendly Male)
-    private const FALLBACK_VOICE_ID = 'TX3LPaxmHKxFdv7VOQHJ'; // Liam (ElevenLabs Premade Male)
+    private const DEFAULT_VOICE_ID = 'labmySxst4IWfi3FJuBj'; // Custom Young Indonesian Male (Voice Design)
+    private const FALLBACK_VOICE_ID = 'bIHbv24MWmeRgasZH58o'; // Will (ElevenLabs Premade Fallback)
 
     private ?string $lastUsedVoice = null;
     private ?string $lastError = null;
@@ -56,7 +56,7 @@ class ElevenLabsTtsService
 
         foreach ($voicesToTry as $idx => $voiceId) {
             // Cache generated audio by voice + model + text to save monthly credits on repeated questions
-            $cacheKey = 'elevenlabs_tts_v3_' . md5("{$voiceId}|{$modelId}|{$text}");
+            $cacheKey = 'elevenlabs_tts_v4_' . md5("{$voiceId}|{$modelId}|{$text}");
             $cachedBase64 = Cache::get($cacheKey);
             if (is_string($cachedBase64) && $cachedBase64 !== '') {
                 $decoded = base64_decode($cachedBase64, true);
@@ -80,10 +80,10 @@ class ElevenLabsTtsService
                         'text' => $text,
                         'model_id' => $modelId,
                         'voice_settings' => [
-                            'stability' => 0.40,
-                            'similarity_boost' => 0.75,
-                            'style' => 0.28,
-                            'speed' => 0.89,
+                            'stability' => 0.45,
+                            'similarity_boost' => 0.80,
+                            'style' => 0.20,
+                            'speed' => 0.94,
                             'use_speaker_boost' => true,
                         ],
                     ]);
