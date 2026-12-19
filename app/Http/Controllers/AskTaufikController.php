@@ -63,6 +63,7 @@ class AskTaufikController extends Controller
             'Content-Type' => 'audio/mpeg',
             'Cache-Control' => 'private, max-age=1800',
             'X-TTS-Voice' => (string) ($this->ttsService->lastUsedVoice() ?? 'default'),
+            'X-TTS-Primary' => $this->ttsService->primaryStatus(),
         ]);
     }
 }

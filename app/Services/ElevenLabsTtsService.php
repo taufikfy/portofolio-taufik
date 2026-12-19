@@ -15,6 +15,7 @@ class ElevenLabsTtsService
 
     private ?string $lastUsedVoice = null;
     private ?string $lastError = null;
+    private ?string $primaryStatus = null;
 
     public function isConfigured(): bool
     {
@@ -31,6 +32,11 @@ class ElevenLabsTtsService
         return $this->lastError;
     }
 
+    public function primaryStatus(): string
+    {
+        return $this->primaryStatus ?? 'ok';
+    }
+
     /**
      * Synthesize natural speech via ElevenLabs (returns raw MP3 binary or null to trigger browser fallback).
      */
@@ -38,6 +44,7 @@ class ElevenLabsTtsService
     {
         $this->lastUsedVoice = null;
         $this->lastError = null;
+        $this->primaryStatus = null;
 
         if (! $this->isConfigured()) {
             return null;
@@ -91,14 +98,19 @@ class ElevenLabsTtsService
                 if (! $response->successful()) {
                     $status = $response->status();
                     $body = mb_substr($response->body(), 0, 260);
+                    $errCode = (string) ($response->json('detail.status') ?? 'error');
                     $this->lastError = "HTTP {$status}: {$body}";
+                    if ($idx === 0) {
+                        $this->primaryStatus = "{$status}_{$errCode}";
+                    }
                     Log::warning('ElevenLabs TTS request failed', [
                         'voice_id' => $voiceId,
                         'status' => $status,
+                        'code' => $errCode,
                         'body' => $body,
                     ]);
 
-                    // Retry with premade fallback voice if library voice is restricted (400/402/403/404)
+                    // Retry with premade fallback voice if voice is restricted/missing (400/402/403/404)
                     if ($idx === 0 && in_array($status, [400, 402, 403, 404], true)) {
                         continue;
                     }
