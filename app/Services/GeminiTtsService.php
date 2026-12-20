@@ -9,7 +9,7 @@ use Throwable;
 
 class GeminiTtsService
 {
-    private const MAX_CHARS = 260;
+    private const MAX_CHARS = 175;
     private const DEFAULT_MODEL = 'gemini-2.5-flash-preview-tts';
     private const DEFAULT_VOICE = 'Puck';
 
@@ -78,7 +78,7 @@ class GeminiTtsService
         $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
 
         try {
-            $response = Http::timeout(10)
+            $response = Http::timeout(14)
                 ->withHeaders([
                     'x-goog-api-key' => $apiKey,
                     'Content-Type' => 'application/json',
@@ -214,7 +214,7 @@ class GeminiTtsService
         if (mb_strlen($text) > self::MAX_CHARS) {
             $cut = mb_substr($text, 0, self::MAX_CHARS);
             $lastPeriod = max(mb_strrpos($cut, '.'), mb_strrpos($cut, '!'), mb_strrpos($cut, '?'));
-            $text = ($lastPeriod !== false && $lastPeriod > 90)
+            $text = ($lastPeriod !== false && $lastPeriod > 60)
                 ? mb_substr($cut, 0, $lastPeriod + 1)
                 : rtrim($cut) . '.';
         }
