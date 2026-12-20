@@ -18,6 +18,8 @@ return [
         : (string) env('PORTFOLIO_ADMIN_PASSWORD', 'taufik123'),
     'groq_api_key' => env('GROQ_API_KEY', ''),
     'groq_model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
+    'google_cloud_tts_api_key' => env('GOOGLE_CLOUD_TTS_API_KEY', ''),
+    'google_cloud_tts_voice' => env('GOOGLE_CLOUD_TTS_VOICE', 'id-ID-Chirp3-HD-Puck'),
     'gemini_api_key' => env('GEMINI_API_KEY', ''),
     'gemini_tts_model' => env('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts'),
     'gemini_tts_voice' => env('GEMINI_TTS_VOICE', 'Puck'),

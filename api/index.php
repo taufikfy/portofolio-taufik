@@ -23,6 +23,7 @@ $defaults = [
     'DB_SSLMODE' => 'require',
     'PORTFOLIO_GITHUB_USERNAME' => 'taufikfy',
     'GROQ_MODEL' => 'openai/gpt-oss-120b',
+    'GOOGLE_CLOUD_TTS_VOICE' => 'id-ID-Chirp3-HD-Puck',
     'GEMINI_TTS_MODEL' => 'gemini-2.5-flash-preview-tts',
     'GEMINI_TTS_VOICE' => 'Puck',
     'ELEVENLABS_VOICE_ID' => 'IKne3meq5aSn9XLyUdCD',
