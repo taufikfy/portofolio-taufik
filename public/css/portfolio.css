@@ -2455,23 +2455,24 @@ footer[id] {
 
 .modal-footer-row {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 14px;
   padding-top: 16px;
   border-top: 1px solid var(--surface-border);
 }
 
 .modal-deliverables {
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 1.55;
   color: var(--ink-subtle);
 }
 
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  gap: 10px;
 }
 
 .contact-form {
