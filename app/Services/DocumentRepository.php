@@ -189,7 +189,7 @@ class DocumentRepository
         $conn = $this->pg->connection();
 
         if ($conn !== null) {
-            try {
+            $performInsert = function () use ($conn, $tableName, $jsonPath, $item, $prepend, $seedProvider, $normalizer): void {
                 $agg = $prepend
                     ? $conn->table($tableName)->min('sort_order')
                     : $conn->table($tableName)->max('sort_order');
@@ -214,10 +214,25 @@ class DocumentRepository
 
                 $conn->table($tableName)->insert($payload);
                 $this->invalidateCache($tableName);
+            };
+
+            try {
+                $performInsert();
 
                 return;
-            } catch (Throwable) {
-                // Fall through to local JSON write.
+            } catch (Throwable $e) {
+                if ($this->pg->isMissingSchemaError($e)) {
+                    try {
+                        $this->pg->ensureSchema($conn, true);
+                        $performInsert();
+
+                        return;
+                    } catch (Throwable $retryError) {
+                        throw new \RuntimeException('Gagal menyimpan ke PostgreSQL: ' . $retryError->getMessage(), 0, $retryError);
+                    }
+                }
+
+                throw new \RuntimeException('Gagal menyimpan ke PostgreSQL: ' . $e->getMessage(), 0, $e);
             }
         }
 
@@ -242,7 +257,7 @@ class DocumentRepository
         $conn = $this->pg->connection();
 
         if ($conn !== null) {
-            try {
+            $performUpdate = function () use ($conn, $tableName, $id, $item): bool {
                 $payload = $this->encodeRow($tableName, $item);
                 unset($payload['id']);
                 $payload['updated_at'] = now()->toDateTimeString();
@@ -255,8 +270,22 @@ class DocumentRepository
                 }
 
                 return false;
-            } catch (Throwable) {
-                // Fall through to local JSON.
+            };
+
+            try {
+                return $performUpdate();
+            } catch (Throwable $e) {
+                if ($this->pg->isMissingSchemaError($e)) {
+                    try {
+                        $this->pg->ensureSchema($conn, true);
+
+                        return $performUpdate();
+                    } catch (Throwable $retryError) {
+                        throw new \RuntimeException('Gagal memperbarui di PostgreSQL: ' . $retryError->getMessage(), 0, $retryError);
+                    }
+                }
+
+                throw new \RuntimeException('Gagal memperbarui di PostgreSQL: ' . $e->getMessage(), 0, $e);
             }
         }
 

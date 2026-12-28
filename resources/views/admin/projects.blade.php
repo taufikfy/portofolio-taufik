@@ -137,7 +137,8 @@
             <div class="field">
               <label for="project_url">Link GitHub / Live Demo <span class="field-hint">(opsional)</span></label>
               <input
-                type="url"
+                type="text"
+                inputmode="url"
                 id="project_url"
                 name="project_url"
                 value="{{ old('project_url', $editingProject['project_url'] ?? '') }}"
@@ -146,14 +147,22 @@
             </div>
 
             <div class="field">
-              <label for="thumbnail">Gambar Thumbnail <span class="field-hint">(opsional · JPG/PNG/WebP maks 4MB)</span></label>
+              <label for="thumbnail">Gambar Thumbnail <span class="field-hint">(opsional · otomatis dikompres supaya cepat)</span></label>
+              @php
+                $editThumbSrc = '';
+                if (!empty($editingProject['image'])) {
+                  $editThumbSrc = (str_starts_with($editingProject['image'], 'data:') || str_starts_with($editingProject['image'], 'http'))
+                    ? $editingProject['image']
+                    : asset($editingProject['image']);
+                }
+              @endphp
               <div class="upload-box">
-                <input type="file" id="thumbnail" name="thumbnail" accept="image/jpeg,image/png,image/webp" />
+                <input type="file" id="thumbnail" name="thumbnail" accept="image/*" />
                 <img
                   id="thumbnailPreview"
-                  src="{{ !empty($editingProject['image']) ? asset($editingProject['image']) : '' }}"
+                  src="{{ $editThumbSrc }}"
                   alt="Thumbnail preview"
-                  class="upload-preview {{ !empty($editingProject['image']) ? 'has-image' : '' }}"
+                  class="upload-preview {{ $editThumbSrc !== '' ? 'has-image' : '' }}"
                 />
                 @if($isEdit && !empty($editingProject['image']))
                   <label class="checkbox-row">
@@ -217,7 +226,12 @@
                 <article class="project-item {{ ($editingProject['id'] ?? null) === $project['id'] ? 'is-editing' : '' }}">
                   <div class="item-thumb">
                     @if(!empty($project['image']))
-                      <img src="{{ asset($project['image']) }}" alt="{{ $project['title'] }}" />
+                      @php
+                        $itemThumbSrc = (str_starts_with($project['image'], 'data:') || str_starts_with($project['image'], 'http'))
+                          ? $project['image']
+                          : asset($project['image']);
+                      @endphp
+                      <img src="{{ $itemThumbSrc }}" alt="{{ $project['title'] }}" />
                     @else
                       <span class="item-thumb-badge">{{ $project['filter'] === 'ai' ? 'AI & ML' : 'Web & App' }}</span>
                       <span class="item-thumb-title">{{ $project['title'] }}</span>
@@ -287,12 +301,36 @@
     input?.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
+
       const reader = new FileReader();
       reader.onload = (evt) => {
-        if (typeof evt.target?.result === 'string') {
-          preview.src = evt.target.result;
-          preview.classList.add('has-image');
-        }
+        const dataUrl = evt.target?.result;
+        if (typeof dataUrl !== 'string') return;
+        preview.src = dataUrl;
+        preview.classList.add('has-image');
+
+        // Auto-compress images > 450KB client-side so uploads never hit Vercel's 4.5MB limit
+        if (file.size <= 450 * 1024 || typeof DataTransfer === 'undefined') return;
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1200;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((blob) => {
+            if (!blob || blob.size >= file.size) return;
+            const safeName = (file.name || 'thumbnail').replace(/\.[^.]+$/, '') + '.jpg';
+            const compressed = new File([blob], safeName, { type: 'image/jpeg', lastModified: Date.now() });
+            const dt = new DataTransfer();
+            dt.items.add(compressed);
+            input.files = dt.files;
+          }, 'image/jpeg', 0.82);
+        };
+        img.src = dataUrl;
       };
       reader.readAsDataURL(file);
     });

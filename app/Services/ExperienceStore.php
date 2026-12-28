@@ -203,6 +203,16 @@ class ExperienceStore
             return $cloudUrl;
         }
 
+        $isServerless = (bool) env('VERCEL', false);
+        $canWriteLocal = ! $isServerless && (
+            (is_dir($this->uploadDir) && is_writable($this->uploadDir))
+            || (! is_dir($this->uploadDir) && is_writable(dirname($this->uploadDir)))
+        );
+
+        if (! $canWriteLocal) {
+            return $this->cloudUploader->encodeAsDataUri($file, 400, 84);
+        }
+
         File::ensureDirectoryExists($this->uploadDir);
 
         $extension = strtolower($file->getClientOriginalExtension() ?: 'png');
@@ -216,6 +226,10 @@ class ExperienceStore
 
     private function deleteLogo(string $relativePath): void
     {
+        if (str_starts_with($relativePath, 'data:')) {
+            return;
+        }
+
         if (str_starts_with($relativePath, 'http://') || str_starts_with($relativePath, 'https://')) {
             $this->cloudUploader->deleteIfCloudUrl($relativePath);
 

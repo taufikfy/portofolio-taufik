@@ -6,7 +6,9 @@ use App\Http\Requests\StoreProjectRequest;
 use App\Services\ProjectStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use Throwable;
 
 class AdminProjectController extends Controller
 {
@@ -18,7 +20,15 @@ class AdminProjectController extends Controller
     {
         $projects = $this->store->all();
         $editId = (string) $request->query('edit', '');
-        $editingProject = $editId !== '' ? $this->store->find($editId) : null;
+        $editingProject = null;
+        if ($editId !== '') {
+            foreach ($projects as $p) {
+                if ((string) $p['id'] === $editId) {
+                    $editingProject = $p;
+                    break;
+                }
+            }
+        }
 
         return view('admin.projects', [
             'profile' => config('portfolio'),
@@ -29,34 +39,52 @@ class AdminProjectController extends Controller
 
     public function store(StoreProjectRequest $request): RedirectResponse
     {
-        $project = $this->store->create(
-            $request->projectPayload(),
-            $request->file('thumbnail')
-        );
+        try {
+            $project = $this->store->create(
+                $request->projectPayload(),
+                $request->file('thumbnail')
+            );
 
-        return redirect()
-            ->route('admin.projects.index')
-            ->with('status', "Project \"{$project['title']}\" berhasil ditambahkan!");
+            return redirect()
+                ->route('admin.projects.index')
+                ->with('status', "Project \"{$project['title']}\" berhasil ditambahkan!");
+        } catch (Throwable $e) {
+            Log::error('Admin project store failed', ['error' => $e->getMessage()]);
+
+            return redirect()
+                ->route('admin.projects.index')
+                ->withInput()
+                ->with('error', 'Gagal menambahkan project: ' . $e->getMessage());
+        }
     }
 
     public function update(StoreProjectRequest $request, string $id): RedirectResponse
     {
-        $updated = $this->store->update(
-            $id,
-            $request->projectPayload(),
-            $request->file('thumbnail'),
-            $request->boolean('remove_image')
-        );
+        try {
+            $updated = $this->store->update(
+                $id,
+                $request->projectPayload(),
+                $request->file('thumbnail'),
+                $request->boolean('remove_image')
+            );
 
-        if (! $updated) {
+            if (! $updated) {
+                return redirect()
+                    ->route('admin.projects.index')
+                    ->with('error', 'Project tidak ditemukan.');
+            }
+
             return redirect()
                 ->route('admin.projects.index')
-                ->with('error', 'Project tidak ditemukan.');
-        }
+                ->with('status', "Project \"{$updated['title']}\" berhasil diperbarui!");
+        } catch (Throwable $e) {
+            Log::error('Admin project update failed', ['id' => $id, 'error' => $e->getMessage()]);
 
-        return redirect()
-            ->route('admin.projects.index')
-            ->with('status', "Project \"{$updated['title']}\" berhasil diperbarui!");
+            return redirect()
+                ->route('admin.projects.index', ['edit' => $id])
+                ->withInput()
+                ->with('error', 'Gagal memperbarui project: ' . $e->getMessage());
+        }
     }
 
     public function destroy(string $id): RedirectResponse

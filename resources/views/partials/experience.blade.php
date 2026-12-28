@@ -23,7 +23,12 @@
             <div class="brand-lockup">
               <span class="brand-mark">
                 @if(!empty($exp['logo']))
-                  <img src="{{ asset($exp['logo']) }}" alt="{{ $exp['logo_alt'] }}" class="brand-logo-img" />
+                  @php
+                    $expLogoSrc = (str_starts_with($exp['logo'], 'data:') || str_starts_with($exp['logo'], 'http'))
+                      ? $exp['logo']
+                      : asset($exp['logo']);
+                  @endphp
+                  <img src="{{ $expLogoSrc }}" alt="{{ $exp['logo_alt'] }}" class="brand-logo-img" />
                 @elseif(($exp['icon'] ?? '') === 'hex')
                   <svg viewBox="0 0 18 18" fill="none"><path d="M9 2L15 5.5V12.5L9 16L3 12.5V5.5L9 2Z" stroke="currentColor" stroke-width="1.6"/></svg>
                 @elseif(($exp['icon'] ?? '') === 'briefcase')

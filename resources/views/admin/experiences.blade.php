@@ -112,14 +112,22 @@
             </div>
 
             <div class="field">
-              <label for="logo">Logo Instansi <span class="field-hint">(opsional · PNG/JPG/WebP maks 2MB)</span></label>
+              <label for="logo">Logo Instansi <span class="field-hint">(opsional · otomatis dikompres supaya cepat)</span></label>
+              @php
+                $editLogoSrc = '';
+                if (!empty($editingExperience['logo'])) {
+                  $editLogoSrc = (str_starts_with($editingExperience['logo'], 'data:') || str_starts_with($editingExperience['logo'], 'http'))
+                    ? $editingExperience['logo']
+                    : asset($editingExperience['logo']);
+                }
+              @endphp
               <div class="upload-box">
-                <input type="file" id="logo" name="logo" accept="image/jpeg,image/png,image/webp" />
+                <input type="file" id="logo" name="logo" accept="image/*" />
                 <img
                   id="logoPreview"
-                  src="{{ !empty($editingExperience['logo']) ? asset($editingExperience['logo']) : '' }}"
+                  src="{{ $editLogoSrc }}"
                   alt="Logo preview"
-                  class="logo-preview {{ !empty($editingExperience['logo']) ? 'has-image' : '' }}"
+                  class="logo-preview {{ $editLogoSrc !== '' ? 'has-image' : '' }}"
                 />
                 @if($isEdit && !empty($editingExperience['logo']))
                   <label class="checkbox-row">
@@ -155,7 +163,12 @@
                 <article class="compact-item {{ ($editingExperience['id'] ?? null) === $exp['id'] ? 'is-editing' : '' }}">
                   <div class="compact-badge">
                     @if(!empty($exp['logo']))
-                      <img src="{{ asset($exp['logo']) }}" alt="{{ $exp['logo_alt'] }}" />
+                      @php
+                        $itemLogoSrc = (str_starts_with($exp['logo'], 'data:') || str_starts_with($exp['logo'], 'http'))
+                          ? $exp['logo']
+                          : asset($exp['logo']);
+                      @endphp
+                      <img src="{{ $itemLogoSrc }}" alt="{{ $exp['logo_alt'] }}" />
                     @else
                       <span>{{ strtoupper(substr($exp['org'], 0, 2)) }}</span>
                     @endif
@@ -217,10 +230,32 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (evt) => {
-        if (typeof evt.target?.result === 'string') {
-          preview.src = evt.target.result;
-          preview.classList.add('has-image');
-        }
+        const dataUrl = evt.target?.result;
+        if (typeof dataUrl !== 'string') return;
+        preview.src = dataUrl;
+        preview.classList.add('has-image');
+
+        if (file.size <= 350 * 1024 || typeof DataTransfer === 'undefined') return;
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 512;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((blob) => {
+            if (!blob || blob.size >= file.size) return;
+            const safeName = (file.name || 'logo').replace(/\.[^.]+$/, '') + '.png';
+            const compressed = new File([blob], safeName, { type: 'image/png', lastModified: Date.now() });
+            const dt = new DataTransfer();
+            dt.items.add(compressed);
+            input.files = dt.files;
+          }, 'image/png', 0.85);
+        };
+        img.src = dataUrl;
       };
       reader.readAsDataURL(file);
     });

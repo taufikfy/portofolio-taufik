@@ -6,7 +6,9 @@ use App\Http\Requests\StoreExperienceRequest;
 use App\Services\ExperienceStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use Throwable;
 
 class AdminExperienceController extends Controller
 {
@@ -18,7 +20,15 @@ class AdminExperienceController extends Controller
     {
         $experiences = $this->store->all();
         $editId = (string) $request->query('edit', '');
-        $editingExperience = $editId !== '' ? $this->store->find($editId) : null;
+        $editingExperience = null;
+        if ($editId !== '') {
+            foreach ($experiences as $exp) {
+                if ((string) $exp['id'] === $editId) {
+                    $editingExperience = $exp;
+                    break;
+                }
+            }
+        }
 
         return view('admin.experiences', [
             'profile' => config('portfolio'),
@@ -29,34 +39,52 @@ class AdminExperienceController extends Controller
 
     public function store(StoreExperienceRequest $request): RedirectResponse
     {
-        $item = $this->store->create(
-            $request->validated(),
-            $request->file('logo')
-        );
+        try {
+            $item = $this->store->create(
+                $request->validated(),
+                $request->file('logo')
+            );
 
-        return redirect()
-            ->route('admin.experiences.index')
-            ->with('status', "Experience \"{$item['org']}\" berhasil ditambahkan!");
+            return redirect()
+                ->route('admin.experiences.index')
+                ->with('status', "Experience \"{$item['org']}\" berhasil ditambahkan!");
+        } catch (Throwable $e) {
+            Log::error('Admin experience store failed', ['error' => $e->getMessage()]);
+
+            return redirect()
+                ->route('admin.experiences.index')
+                ->withInput()
+                ->with('error', 'Gagal menambahkan experience: ' . $e->getMessage());
+        }
     }
 
     public function update(StoreExperienceRequest $request, string $id): RedirectResponse
     {
-        $updated = $this->store->update(
-            $id,
-            $request->validated(),
-            $request->file('logo'),
-            $request->boolean('remove_logo')
-        );
+        try {
+            $updated = $this->store->update(
+                $id,
+                $request->validated(),
+                $request->file('logo'),
+                $request->boolean('remove_logo')
+            );
 
-        if (! $updated) {
+            if (! $updated) {
+                return redirect()
+                    ->route('admin.experiences.index')
+                    ->with('error', 'Experience tidak ditemukan.');
+            }
+
             return redirect()
                 ->route('admin.experiences.index')
-                ->with('error', 'Experience tidak ditemukan.');
-        }
+                ->with('status', "Experience \"{$updated['org']}\" berhasil diperbarui!");
+        } catch (Throwable $e) {
+            Log::error('Admin experience update failed', ['id' => $id, 'error' => $e->getMessage()]);
 
-        return redirect()
-            ->route('admin.experiences.index')
-            ->with('status', "Experience \"{$updated['org']}\" berhasil diperbarui!");
+            return redirect()
+                ->route('admin.experiences.index', ['edit' => $id])
+                ->withInput()
+                ->with('error', 'Gagal memperbarui experience: ' . $e->getMessage());
+        }
     }
 
     public function destroy(string $id): RedirectResponse

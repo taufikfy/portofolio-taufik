@@ -11,6 +11,14 @@ class StoreProjectRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $url = trim((string) $this->input('project_url', ''));
+        if ($url !== '' && ! preg_match('#^https?://#i', $url)) {
+            $this->merge(['project_url' => 'https://' . ltrim($url, '/')]);
+        }
+    }
+
     public function rules(): array
     {
         return [
@@ -21,7 +29,7 @@ class StoreProjectRequest extends FormRequest
             'summary' => ['required', 'string', 'min:10', 'max:2000'],
             'deliverables' => ['nullable', 'string', 'max:300'],
             'project_url' => ['nullable', 'url', 'max:300'],
-            'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'thumbnail' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
             'remove_image' => ['nullable', 'boolean'],
             'metric_value_1' => ['nullable', 'string', 'max:60'],
             'metric_label_1' => ['nullable', 'string', 'max:60'],
@@ -29,6 +37,19 @@ class StoreProjectRequest extends FormRequest
             'metric_label_2' => ['nullable', 'string', 'max:60'],
             'metric_value_3' => ['nullable', 'string', 'max:60'],
             'metric_label_3' => ['nullable', 'string', 'max:60'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'title.required' => 'Nama project wajib diisi.',
+            'subtitle.required' => 'Subtitle singkat wajib diisi.',
+            'summary.required' => 'Deskripsi project wajib diisi.',
+            'summary.min' => 'Deskripsi project minimal 10 karakter.',
+            'project_url.url' => 'Format link GitHub / Live Demo tidak valid (contoh: https://github.com/username/repo).',
+            'thumbnail.image' => 'File thumbnail harus berupa gambar (JPG, PNG, atau WebP).',
+            'thumbnail.max' => 'Ukuran gambar terlalu besar (maksimal 4MB).',
         ];
     }
 

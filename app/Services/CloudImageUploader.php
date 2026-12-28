@@ -18,6 +18,80 @@ class CloudImageUploader
             && $creds['api_secret'] !== '';
     }
 
+    /**
+     * Convert an uploaded image into a compact compressed Data URI (WebP/JPEG via GD)
+     * so uploads still work permanently on read-only serverless filesystems (e.g. Vercel)
+     * even when Cloudinary is not configured.
+     */
+    public function encodeAsDataUri(UploadedFile $file, int $maxWidth = 1000, int $quality = 80): string
+    {
+        $realPath = $file->getRealPath();
+        $raw = ($realPath && is_readable($realPath)) ? (string) file_get_contents($realPath) : '';
+        $mime = strtolower((string) ($file->getMimeType() ?: 'image/jpeg'));
+
+        if ($raw === '') {
+            throw new \RuntimeException('File gambar tidak terbaca. Silakan coba upload ulang.');
+        }
+
+        if (function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
+            $src = @imagecreatefromstring($raw);
+            if ($src !== false) {
+                $origW = imagesx($src);
+                $origH = imagesy($src);
+                $targetW = $origW;
+                $targetH = $origH;
+
+                if ($origW > $maxWidth && $origW > 0) {
+                    $targetW = $maxWidth;
+                    $targetH = max(1, (int) round($origH * ($maxWidth / $origW)));
+                }
+
+                $dst = imagecreatetruecolor($targetW, $targetH);
+                if ($dst !== false) {
+                    // Preserve transparency for PNG/WebP logos or fill white for JPEG
+                    $useWebp = function_exists('imagewebp');
+                    if ($useWebp) {
+                        imagealphablending($dst, false);
+                        imagesavealpha($dst, true);
+                        $transparent = imagecolorallocatealpha($dst, 255, 255, 255, 127);
+                        imagefilledrectangle($dst, 0, 0, $targetW, $targetH, $transparent);
+                    } else {
+                        $white = imagecolorallocate($dst, 255, 255, 255);
+                        imagefilledrectangle($dst, 0, 0, $targetW, $targetH, $white);
+                    }
+
+                    imagecopyresampled($dst, $src, 0, 0, 0, 0, $targetW, $targetH, $origW, $origH);
+
+                    ob_start();
+                    if ($useWebp) {
+                        imagewebp($dst, null, $quality);
+                        $outMime = 'image/webp';
+                    } else {
+                        imagejpeg($dst, null, $quality);
+                        $outMime = 'image/jpeg';
+                    }
+                    $encoded = (string) ob_get_clean();
+
+                    imagedestroy($dst);
+                    imagedestroy($src);
+
+                    if ($encoded !== '') {
+                        return 'data:' . $outMime . ';base64,' . base64_encode($encoded);
+                    }
+                } else {
+                    imagedestroy($src);
+                }
+            }
+        }
+
+        // Fallback if GD is unavailable: keep original bytes if reasonably sized
+        if (! in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            $mime = 'image/jpeg';
+        }
+
+        return 'data:' . $mime . ';base64,' . base64_encode($raw);
+    }
+
     public function status(): array
     {
         if ($this->isConfigured()) {
@@ -30,10 +104,18 @@ class CloudImageUploader
             ];
         }
 
+        if ((bool) env('VERCEL', false)) {
+            return [
+                'enabled' => true,
+                'provider' => 'database',
+                'message' => 'Upload gambar permanen via PostgreSQL (kompres otomatis)',
+            ];
+        }
+
         return [
             'enabled' => false,
             'provider' => 'local',
-            'message' => 'Upload gambar memakai disk lokal (isi CLOUDINARY_URL di Vercel agar permanen)',
+            'message' => 'Upload gambar memakai disk lokal (isi CLOUDINARY_URL untuk CDN)',
         ];
     }
 

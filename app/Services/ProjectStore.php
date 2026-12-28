@@ -235,6 +235,17 @@ class ProjectStore
             return $cloudUrl;
         }
 
+        // On Vercel or any read-only public/ filesystem, store a compact compressed Data URI in PostgreSQL
+        $isServerless = (bool) env('VERCEL', false);
+        $canWriteLocal = ! $isServerless && (
+            (is_dir($this->uploadDir) && is_writable($this->uploadDir))
+            || (! is_dir($this->uploadDir) && is_writable(dirname($this->uploadDir)))
+        );
+
+        if (! $canWriteLocal) {
+            return $this->cloudUploader->encodeAsDataUri($file, 1000, 80);
+        }
+
         File::ensureDirectoryExists($this->uploadDir);
 
         $extension = strtolower($file->getClientOriginalExtension() ?: 'png');
@@ -248,6 +259,10 @@ class ProjectStore
 
     private function deleteThumbnail(string $relativePath): void
     {
+        if (str_starts_with($relativePath, 'data:')) {
+            return;
+        }
+
         if (str_starts_with($relativePath, 'http://') || str_starts_with($relativePath, 'https://')) {
             $this->cloudUploader->deleteIfCloudUrl($relativePath);
 

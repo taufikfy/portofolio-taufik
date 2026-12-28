@@ -59,14 +59,14 @@ class PostgresDatabase
         return DB::connection('pgsql');
     }
 
-    public function ensureSchema(?ConnectionInterface $conn = null): void
+    public function ensureSchema(?ConnectionInterface $conn = null, bool $force = false): void
     {
-        if ($this->schemaEnsured) {
+        if ($this->schemaEnsured && ! $force) {
             return;
         }
 
-        $marker = sys_get_temp_dir() . '/taufik_pg_schema_v2_' . md5($this->databaseName()) . '.ok';
-        if (is_file($marker)) {
+        $marker = sys_get_temp_dir() . '/taufik_pg_schema_v3_' . md5($this->databaseName()) . '.ok';
+        if (! $force && is_file($marker)) {
             $this->schemaEnsured = true;
 
             return;
@@ -77,7 +77,7 @@ class PostgresDatabase
             return;
         }
 
-        $this->ensureTables($conn);
+        $this->ensureTables($conn, $force);
         @file_put_contents($marker, (string) time());
     }
 
@@ -87,8 +87,10 @@ class PostgresDatabase
 
         return str_contains($msg, '42P01')
             || str_contains($msg, '42703')
+            || str_contains($msg, '22001')
             || str_contains($msg, 'Undefined table')
-            || str_contains($msg, 'does not exist');
+            || str_contains($msg, 'does not exist')
+            || str_contains($msg, 'value too long');
     }
 
     public function status(): array
@@ -118,42 +120,52 @@ class PostgresDatabase
         DB::purge('pgsql');
     }
 
-    private function ensureTables(ConnectionInterface $conn): void
+    private function ensureTables(ConnectionInterface $conn, bool $force = false): void
     {
-        if ($this->schemaEnsured) {
+        if ($this->schemaEnsured && ! $force) {
             return;
         }
 
         $conn->unprepared("
             CREATE TABLE IF NOT EXISTS projects (
                 id VARCHAR(80) PRIMARY KEY,
-                slug VARCHAR(120) NOT NULL,
+                slug VARCHAR(160) NOT NULL,
                 filter VARCHAR(20) NOT NULL DEFAULT 'ai',
-                title VARCHAR(160) NOT NULL,
-                subtitle VARCHAR(200) NOT NULL,
-                category VARCHAR(200) NOT NULL DEFAULT '',
+                title VARCHAR(200) NOT NULL,
+                subtitle VARCHAR(250) NOT NULL,
+                category VARCHAR(250) NOT NULL DEFAULT '',
                 summary TEXT NOT NULL,
-                deliverables VARCHAR(350) NOT NULL DEFAULT '',
+                deliverables TEXT NOT NULL DEFAULT '',
                 metrics JSONB NOT NULL DEFAULT '[]'::jsonb,
-                image VARCHAR(300) NULL,
-                project_url VARCHAR(350) NOT NULL DEFAULT '',
+                image TEXT NULL,
+                project_url TEXT NOT NULL DEFAULT '',
                 sort_order INTEGER NOT NULL DEFAULT 0,
                 created_at TIMESTAMP NULL,
                 updated_at TIMESTAMP NULL
             );
 
+            ALTER TABLE projects ALTER COLUMN slug TYPE VARCHAR(160);
+            ALTER TABLE projects ALTER COLUMN title TYPE VARCHAR(200);
+            ALTER TABLE projects ALTER COLUMN subtitle TYPE VARCHAR(250);
+            ALTER TABLE projects ALTER COLUMN category TYPE VARCHAR(250);
+            ALTER TABLE projects ALTER COLUMN deliverables TYPE TEXT;
+            ALTER TABLE projects ALTER COLUMN image TYPE TEXT;
+            ALTER TABLE projects ALTER COLUMN project_url TYPE TEXT;
+
             CREATE TABLE IF NOT EXISTS experiences (
                 id VARCHAR(80) PRIMARY KEY,
-                org VARCHAR(140) NOT NULL,
-                role VARCHAR(180) NOT NULL,
+                org VARCHAR(180) NOT NULL,
+                role VARCHAR(220) NOT NULL,
                 summary TEXT NOT NULL,
                 icon VARCHAR(30) NOT NULL DEFAULT 'hex',
-                logo VARCHAR(300) NULL,
-                logo_alt VARCHAR(180) NOT NULL DEFAULT '',
+                logo TEXT NULL,
+                logo_alt VARCHAR(220) NOT NULL DEFAULT '',
                 sort_order INTEGER NOT NULL DEFAULT 0,
                 created_at TIMESTAMP NULL,
                 updated_at TIMESTAMP NULL
             );
+
+            ALTER TABLE experiences ALTER COLUMN logo TYPE TEXT;
 
             CREATE TABLE IF NOT EXISTS skills (
                 id VARCHAR(80) PRIMARY KEY,

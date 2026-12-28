@@ -27,9 +27,14 @@
           aria-label="View {{ $project['title'] }} project details"
         >
           @if(!empty($project['image']))
+            @php
+              $projImgSrc = (str_starts_with($project['image'], 'data:') || str_starts_with($project['image'], 'http'))
+                ? $project['image']
+                : asset($project['image']);
+            @endphp
             <div class="project-thumb thumb-custom-image">
               <img
-                src="{{ asset($project['image']) }}"
+                src="{{ $projImgSrc }}"
                 alt="{{ $project['title'] }}"
                 class="project-custom-img"
                 loading="lazy"
