@@ -93,7 +93,7 @@
     }).join("");
   };
 
-  const layoutStage = () => {
+  const layoutStage = (dragDeltaPx = 0) => {
     const visible = getVisibleCards();
     const count = visible.length;
 
@@ -107,6 +107,8 @@
 
     const isMobile = window.innerWidth <= 768;
     const stepX = isMobile ? 76 : 58;
+    const cardW = visible[0]?.offsetWidth || (isMobile ? 280 : 400);
+    const dragFrac = dragDeltaPx ? Math.max(-1.15, Math.min(1.15, dragDeltaPx / (cardW * 0.72))) : 0;
 
     visible.forEach((card, i) => {
       // Shortest circular offset for smooth wrap-around
@@ -116,34 +118,38 @@
         if (offset < -count / 2) offset += count;
       }
 
-      const abs = Math.abs(offset);
+      const visualOffset = offset + dragFrac;
+      const abs = Math.abs(visualOffset);
+      const isCenter = offset === 0 && Math.abs(dragFrac) < 0.05;
       card.classList.toggle("is-stage-center", offset === 0);
-      card.classList.toggle("is-stage-far", abs > 2);
+      card.classList.toggle("is-stage-far", abs > 2.2);
 
       if (offset !== 0) {
         card.classList.remove("is-flipped");
       }
 
-      const tx = offset * stepX;
+      const tx = visualOffset * stepX;
       // Keep center card at translateZ(0) and scale(1) so Chrome renders text & images at 100% native sharpness
-      const tz = offset === 0 ? 0 : -Math.min(abs, 3) * 115;
-      const ry = offset === 0 ? 0 : Math.max(-44, Math.min(44, -offset * 28));
-      const sc = offset === 0 ? 1 : Math.max(0.68, 1 - abs * 0.14);
-      const op = abs > 2 ? 0 : offset === 0 ? 1 : abs === 1 ? 0.76 : 0.34;
+      const tz = isCenter ? 0 : -Math.min(abs, 3) * 115;
+      const ry = isCenter ? 0 : Math.max(-44, Math.min(44, -visualOffset * 28));
+      const sc = isCenter ? 1 : Math.max(0.68, 1 - abs * 0.14);
+      const op = abs > 2.2 ? 0 : isCenter ? 1 : Math.max(0.28, 1 - abs * 0.3);
 
-      card.style.zIndex = String(20 - abs * 4);
-      card.style.opacity = String(op);
-      card.style.pointerEvents = abs > 2 ? "none" : "auto";
+      card.style.zIndex = String(Math.round(20 - abs * 4));
+      card.style.opacity = String(op.toFixed(3));
+      card.style.pointerEvents = abs > 2.2 ? "none" : "auto";
       card.style.transform =
-        offset === 0
+        isCenter
           ? "translate(-50%, -50%)"
-          : `translate(-50%, -50%) translateX(${tx}%) translateZ(${tz}px) rotateY(${ry}deg) scale(${sc.toFixed(3)})`;
+          : `translate(-50%, -50%) translateX(${tx.toFixed(2)}%) translateZ(${tz.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
     });
 
     if (stageCounter) {
       stageCounter.textContent = `${activeStageIdx + 1} / ${count}`;
     }
-    renderStageDots(count);
+    if (dragDeltaPx === 0) {
+      renderStageDots(count);
+    }
   };
 
   const clearStageStyles = () => {
@@ -182,11 +188,20 @@
     }
   };
 
-  // Capture clicks on non-center cards in 3D Stage mode so clicking a side card focuses it first
+  let suppressClickUntil = 0;
+
+  // Capture clicks in 3D Stage mode:
+  // 1) Block accidental click right after dragging/swiping a card
+  // 2) Clicking a side card focuses it to center first
   grid.addEventListener(
     "click",
     (e) => {
       if (viewMode !== "stage") return;
+      if (Date.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (e.target.closest('[data-flip-toggle="1"]')) return;
       const card = e.target.closest(".project-card");
       if (!card || card.classList.contains("is-stage-center")) return;
@@ -202,6 +217,11 @@
     },
     true
   );
+
+  // Prevent browser native ghost-dragging on card images so mouse-drag works smoothly
+  grid.addEventListener("dragstart", (e) => {
+    if (viewMode === "stage") e.preventDefault();
+  });
 
   viewBtns.forEach((btn) => {
     btn.addEventListener("click", () => setViewMode(btn.dataset.projectsView));
@@ -224,23 +244,106 @@
     layoutStage();
   });
 
-  // Drag / Swipe support in 3D Stage mode
-  let dragStartX = null;
+  // Live Interactive Drag / Swipe directly on cards (Mouse + Touch + Pen)
+  let dragPointerId = null;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragLastX = 0;
+  let dragStartTime = 0;
+  let dragAxis = null; // null | "x" | "y"
+  let didSwipeDrag = false;
+
+  const endDrag = (clientX) => {
+    if (dragPointerId === null) return;
+    const dx = clientX - dragStartX;
+    const elapsed = Math.max(1, Date.now() - dragStartTime);
+    const velocity = Math.abs(dx) / elapsed; // px/ms
+
+    const wasHorizontal = dragAxis === "x";
+    dragPointerId = null;
+    dragAxis = null;
+    grid.classList.remove("is-dragging");
+
+    if (wasHorizontal) {
+      if (Math.abs(dx) > 36 || (Math.abs(dx) > 18 && velocity > 0.35)) {
+        activeStageIdx += dx < 0 ? 1 : -1;
+      }
+      if (didSwipeDrag) {
+        suppressClickUntil = Date.now() + 280;
+      }
+      layoutStage(0);
+    }
+    didSwipeDrag = false;
+  };
+
   grid.addEventListener("pointerdown", (e) => {
     if (viewMode !== "stage") return;
-    if (e.target.closest("button")) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (e.target.closest('[data-flip-toggle="1"], .stage-nav-btn, .stage-dot')) return;
+
+    dragPointerId = e.pointerId;
     dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragLastX = e.clientX;
+    dragStartTime = Date.now();
+    dragAxis = null;
+    didSwipeDrag = false;
   });
 
-  grid.addEventListener("pointerup", (e) => {
-    if (viewMode !== "stage" || dragStartX === null) return;
-    const dx = e.clientX - dragStartX;
-    dragStartX = null;
-    if (Math.abs(dx) > 42) {
-      activeStageIdx += dx < 0 ? 1 : -1;
-      layoutStage();
-    }
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      if (dragPointerId === null || e.pointerId !== dragPointerId) return;
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      dragLastX = e.clientX;
+
+      if (dragAxis === null) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        dragAxis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+        if (dragAxis === "y") {
+          // Let native vertical page scroll take over
+          dragPointerId = null;
+          dragAxis = null;
+          return;
+        }
+        grid.classList.add("is-dragging");
+      }
+
+      if (dragAxis === "x") {
+        didSwipeDrag = true;
+        layoutStage(dx);
+      }
+    },
+    { passive: true }
+  );
+
+  window.addEventListener("pointerup", (e) => {
+    if (dragPointerId === null || e.pointerId !== dragPointerId) return;
+    endDrag(e.clientX);
   });
+
+  window.addEventListener("pointercancel", (e) => {
+    if (dragPointerId === null || e.pointerId !== dragPointerId) return;
+    endDrag(dragLastX);
+  });
+
+  // Trackpad two-finger horizontal swipe support on laptops
+  let wheelCooldownUntil = 0;
+  grid.addEventListener(
+    "wheel",
+    (e) => {
+      if (viewMode !== "stage") return;
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 22) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now < wheelCooldownUntil) return;
+      wheelCooldownUntil = now + 380;
+      activeStageIdx += e.deltaX > 0 ? 1 : -1;
+      layoutStage(0);
+    },
+    { passive: false }
+  );
 
   // Keyboard arrows when 3D Stage is visible in viewport
   document.addEventListener("keydown", (e) => {

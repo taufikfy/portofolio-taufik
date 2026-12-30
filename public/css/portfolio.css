@@ -5176,6 +5176,19 @@ footer[id] {
   overflow: visible;
   margin-top: 10px;
   user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.projects-grid.is-stage-3d.is-dragging {
+  cursor: grabbing;
+}
+
+.projects-grid.is-stage-3d img {
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
 }
 
 .projects-grid.is-stage-3d .project-card {
@@ -5185,6 +5198,10 @@ footer[id] {
   width: min(76vw, 430px);
   margin: 0;
   transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
+}
+
+.projects-grid.is-stage-3d.is-dragging .project-card {
+  transition: none !important;
 }
 
 .projects-grid.is-stage-3d .project-card:hover {
