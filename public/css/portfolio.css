@@ -3151,7 +3151,7 @@ footer[id] {
 
 .gradcam-sample-tabs {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
   padding: 3px;
@@ -3167,6 +3167,7 @@ footer[id] {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-muted);
+  white-space: nowrap;
   transition: all var(--transition);
 }
 
@@ -4388,17 +4389,35 @@ footer[id] {
 
   .gradcam-top-bar {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    gap: 10px;
   }
 
   .gradcam-sample-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    justify-content: space-between;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 14px;
   }
 
   .gradcam-sample-btn {
-    flex: 1;
+    width: 100%;
+    padding: 7px 8px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    line-height: 1.2;
     text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .gradcam-toggle-btn {
+    font-size: 11px;
+    padding: 7px 8px;
+    white-space: nowrap;
   }
 
   .gradcam-grid {
