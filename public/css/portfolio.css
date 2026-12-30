@@ -515,7 +515,7 @@ footer[id] {
   background: rgba(255, 255, 255, 0.42);
   backdrop-filter: blur(8px);
   border-top: 1px solid rgba(255, 255, 255, 0.35);
-  padding: 20px 0;
+  padding: 13px 0;
   margin-top: -22px;
   opacity: 0;
 }
@@ -546,32 +546,41 @@ footer[id] {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
+  gap: 14px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hero-logos-row::-webkit-scrollbar {
+  display: none;
 }
 
 .hero-logo-item {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #71717a;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .hero-logo-item svg,
 .hero-logo-item .logo-icon-img {
-  width: 21px;
-  height: 21px;
+  width: 17px;
+  height: 17px;
   object-fit: contain;
   flex-shrink: 0;
 }
 
 .hero-logo-item svg {
-  width: 17px;
-  height: 17px;
+  width: 14px;
+  height: 14px;
   opacity: 0.78;
 }
 

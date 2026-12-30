@@ -636,32 +636,48 @@
     font-size: 11px;
   }
 
-  /* Balanced centered pill strip for affiliations on mobile */
+  /* Compact single-line affiliation strip on mobile */
   .hero-logo-strip {
-    margin-top: 16px;
-    padding: 14px 0;
+    margin-top: 12px;
+    padding: 10px 0;
   }
 
   .hero-logos-row {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-wrap: nowrap;
+    justify-content: space-between;
     align-items: center;
-    gap: 8px 10px;
+    gap: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hero-logos-row::-webkit-scrollbar {
+    display: none;
   }
 
   .hero-logo-item {
-    font-size: 11.5px;
-    gap: 6px;
-    padding: 5px 11px;
-    border-radius: 999px;
-    background: rgba(17, 17, 17, 0.04);
-    border: 1px solid rgba(17, 17, 17, 0.08);
+    font-size: 10px;
+    gap: 4px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .hero-logo-item svg,
+  .hero-logo-item .logo-icon-img {
+    width: 13px;
+    height: 13px;
   }
 
   [data-theme="dark"] .hero-logo-item {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: transparent;
+    border: none;
   }
 
   /* Projects Band: prevent 3D Coverflow side cards from triggering horizontal scroll */
