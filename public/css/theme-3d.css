@@ -647,7 +647,7 @@
   }
 
   /* Left of portrait — mirrors PC top-left placement */
-  .availability-pill {
+  .hero-stage .availability-pill {
     grid-column: 1;
     grid-row: 1;
     justify-self: start;
@@ -663,13 +663,13 @@
     gap: 5px;
   }
 
-  .availability-pill .status-pulse {
+  .hero-stage .availability-pill .status-pulse {
     width: 6px;
     height: 6px;
   }
 
   /* Right of portrait — mirrors PC lower-right placement */
-  .hero-cta-pill {
+  .hero-stage .hero-cta-pill {
     grid-column: 2;
     grid-row: 1;
     justify-self: end;
@@ -1149,14 +1149,14 @@
     width: min(205px, 56vw);
   }
 
-  .availability-pill {
+  .hero-stage .availability-pill {
     max-width: 114px;
     font-size: 8px;
     padding: 4px 7px 4px 6px;
     margin-top: 6px;
   }
 
-  .hero-cta-pill {
+  .hero-stage .hero-cta-pill {
     padding: 6px 10px;
     font-size: 9px;
     margin-bottom: 40px;
