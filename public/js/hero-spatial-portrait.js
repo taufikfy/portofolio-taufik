@@ -50,32 +50,7 @@
     uniform float uStrength;
     uniform float uMouthOpen;
     uniform float uBlink;
-    uniform float uBrowRaise;
-    uniform float uSmile;
     uniform float uFaceAnim;
-
-    // Subtle eyebrow raise on speech emphasis (lifts brow arch cleanly without disturbing eyes)
-    void applyBrowRaise(inout vec2 uv, vec2 center, vec2 rad, float amount) {
-      if (amount <= 0.002) return;
-      vec2 d = (uv - center) / rad;
-      float r2 = dot(d, d);
-      if (r2 >= 1.0) return;
-      float w = (1.0 - r2);
-      w = w * w;
-      // Sampling slightly lower in UV pulls the eyebrow arch upward on screen
-      uv.y += amount * 0.0052 * w;
-    }
-
-    // Subtle warm smile lift at mouth corners + lower-cheek Duchenne crinkle
-    void applySmileLift(inout vec2 uv, vec2 corner, vec2 rad, float amount) {
-      if (amount <= 0.002) return;
-      vec2 d = (uv - corner) / rad;
-      float r2 = dot(d, d);
-      if (r2 >= 1.0) return;
-      float w = (1.0 - r2);
-      w = w * w;
-      uv.y += amount * 0.0044 * w;
-    }
 
     // Smooth upper-eyelid blink helper (pulls real upper eyelid skin down + lash crease)
     void applyEyeBlink(inout vec2 uv, inout float lashDarken, vec2 center, vec2 rad, float blink) {
@@ -122,64 +97,52 @@
       float lashDarken = 0.0;
       float insideMouth = 0.0;
       float mouthTeeth = 0.0;
-      float teethDetail = 1.0;
       float mouthCavityShade = 0.0;
 
       if (uFaceAnim > 0.5) {
-        // 1. Expressive eyebrow raise + warm Duchenne cheek/corner smile lift
-        applyBrowRaise(uv, vec2(0.458, 0.184), vec2(0.042, 0.017), uBrowRaise);
-        applyBrowRaise(uv, vec2(0.576, 0.178), vec2(0.042, 0.017), uBrowRaise);
-        applySmileLift(uv, vec2(0.472, 0.323), vec2(0.026, 0.020), uSmile);
-        applySmileLift(uv, vec2(0.564, 0.321), vec2(0.026, 0.020), uSmile);
-        applySmileLift(uv, vec2(0.454, 0.228), vec2(0.030, 0.014), uSmile * 0.55);
-        applySmileLift(uv, vec2(0.578, 0.222), vec2(0.030, 0.014), uSmile * 0.55);
-
-        // 2. Natural dual-eye blink (exact measured eye centers on hero-portrait.png)
+        // 1. Natural dual-eye blink (exact measured eye centers on hero-portrait.png)
         applyEyeBlink(uv, lashDarken, vec2(0.460, 0.210), vec2(0.0295, 0.0115), uBlink);
         applyEyeBlink(uv, lashDarken, vec2(0.573, 0.204), vec2(0.0295, 0.0115), uBlink);
 
-        // 3. Natural talking mouth + visible upper teeth + jaw drop along measured mouth seam
+        // 2. Natural talking mouth + jaw drop along exact measured mouth seam
         if (uMouthOpen > 0.004) {
-          float mx = (uv.x - 0.518) / 0.0485;
-          float mArch = pow(max(0.0, 1.0 - min(1.0, mx * mx)), 0.70);
-          float seamY = 0.3230 - (uv.x - 0.518) * 0.014 + 0.0018 * mx * mx - uSmile * 0.0012 * (mx * mx);
+          float mx = (uv.x - 0.518) / 0.048;
+          float mArch = pow(max(0.0, 1.0 - min(1.0, mx * mx)), 0.72);
+          float seamY = 0.3230 - (uv.x - 0.518) * 0.014 + 0.0018 * mx * mx;
 
-          float openH = uMouthOpen * 0.0285 * mArch;
-          float topEdge = seamY - openH * 0.24;
+          float openH = uMouthOpen * 0.0255 * mArch;
+          float topEdge = seamY - openH * 0.22;
           float botEdge = seamY + openH * 0.94;
 
           // Smooth horizontal/vertical falloff for jaw & lower lip so collar never moves
-          float jawHoriz = 1.0 - smoothstep(0.038, 0.105, abs(uv.x - 0.518));
-          float jawVert = 1.0 - smoothstep(0.354, 0.405, uv.y);
+          float jawHoriz = 1.0 - smoothstep(0.036, 0.102, abs(uv.x - 0.518));
+          float jawVert = 1.0 - smoothstep(0.354, 0.404, uv.y);
 
           if (uv.y >= topEdge && uv.y <= botEdge && abs(mx) < 1.0 && openH > 0.0006) {
             // Inside the open oral cavity (feathering scales with openH so medium syllables stay crisp)
-            float softTop = min(0.0014, openH * 0.20);
-            float softBot = min(0.0016, openH * 0.22);
+            float softTop = min(0.0015, openH * 0.22);
+            float softBot = min(0.0017, openH * 0.24);
             float edgeSoftTop = smoothstep(topEdge, topEdge + softTop, uv.y);
             float edgeSoftBot = 1.0 - smoothstep(botEdge - softBot, botEdge, uv.y);
             float cornerSoft = 1.0 - smoothstep(0.76, 1.0, abs(mx));
             insideMouth = edgeSoftTop * edgeSoftBot * cornerSoft;
 
             float tCav = clamp((uv.y - topEdge) / max(0.0006, botEdge - topEdge), 0.0, 1.0);
-            // Natural upper teeth row peeking cleanly beneath upper lip (subtle tooth spacing + rim shadow)
-            float teethBand = smoothstep(0.05, 0.16, tCav) * (1.0 - smoothstep(0.34, 0.52, tCav));
-            float teethHoriz = 1.0 - smoothstep(0.52, 0.88, abs(mx));
-            float lipShadow = mix(0.68, 1.0, smoothstep(0.05, 0.24, tCav));
-            float toothGroove = 0.92 + 0.08 * cos(mx * 11.5);
-            teethDetail = lipShadow * toothGroove;
-            mouthTeeth = teethBand * teethHoriz * smoothstep(0.14, 0.44, uMouthOpen);
+            // Subtle upper teeth gleam just beneath upper lip on wider vowel openings
+            float teethBand = smoothstep(0.06, 0.20, tCav) * (1.0 - smoothstep(0.32, 0.50, tCav));
+            float teethHoriz = 1.0 - smoothstep(0.45, 0.84, abs(mx));
+            mouthTeeth = teethBand * teethHoriz * smoothstep(0.28, 0.68, uMouthOpen);
             // Crisp dark oral cavity contrast matching editorial B&W tone
-            mouthCavityShade = mix(0.032, 0.105, smoothstep(0.45, 0.95, tCav));
-          } else if (uv.y > botEdge && uv.y < 0.408) {
+            mouthCavityShade = mix(0.030, 0.095, smoothstep(0.45, 0.95, tCav));
+          } else if (uv.y > botEdge && uv.y < 0.406) {
             // Lower lip & chin smoothly descend with the jaw
             float lowerFollow = smoothstep(botEdge, botEdge + 0.004, uv.y);
-            float jawShift = uMouthOpen * 0.0235 * mix(0.55, 1.0, mArch) * jawHoriz * jawVert * lowerFollow;
+            float jawShift = uMouthOpen * 0.0215 * mix(0.55, 1.0, mArch) * jawHoriz * jawVert * lowerFollow;
             uv.y -= jawShift;
           } else if (uv.y < topEdge && uv.y > 0.304 && abs(mx) < 1.15) {
             // Subtle upper-lip flex while keeping nose & cheeks rock solid
             float upMask = (1.0 - smoothstep(0.0, 0.015, topEdge - uv.y)) * (1.0 - smoothstep(0.75, 1.15, abs(mx)));
-            uv.y += openH * 0.24 * upMask;
+            uv.y += openH * 0.22 * upMask;
           }
         }
       }
@@ -201,11 +164,10 @@
       float luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
       luma = clamp((luma - 0.5) * 1.08 + 0.5, 0.0, 1.0);
 
-      // Apply eyelash crease darkening & realistic oral cavity + natural teeth shading
+      // Apply eyelash crease darkening & realistic oral cavity shading
       luma *= (1.0 - lashDarken);
       if (insideMouth > 0.01) {
-        float teethTone = 0.78 * teethDetail;
-        float cavLuma = mix(mouthCavityShade, teethTone, mouthTeeth * 0.86);
+        float cavLuma = mix(mouthCavityShade, 0.66, mouthTeeth * 0.68);
         luma = mix(luma, cavLuma, insideMouth);
       }
 
@@ -277,8 +239,6 @@
   const uStrength = gl.getUniformLocation(prog, "uStrength");
   const uMouthOpen = gl.getUniformLocation(prog, "uMouthOpen");
   const uBlink = gl.getUniformLocation(prog, "uBlink");
-  const uBrowRaise = gl.getUniformLocation(prog, "uBrowRaise");
-  const uSmile = gl.getUniformLocation(prog, "uSmile");
   const uFaceAnim = gl.getUniformLocation(prog, "uFaceAnim");
 
   gl.uniform1i(uImage, 0);
@@ -480,13 +440,11 @@
   let rafId = 0;
   let startTime = performance.now();
 
-  // Audio-reactive speech + facial animation state (lip-sync + blinking + brow/smile expression)
+  // Audio-reactive speech + facial animation state (lip-sync + natural blinking)
   let isSpeaking = false;
   let voiceEnergy = 0;
   let mouthOpen = 0;
   let blinkAmount = 0;
-  let browRaise = 0;
-  let smileAmount = 0;
   let blinkPhaseStart = -10;
   let nextBlinkAt = 1.6;
   let wordPulse = 0;
@@ -573,16 +531,14 @@
     gl.uniform1f(uFaceAnim, enableFaceAnim ? 1.0 : 0.0);
     gl.uniform1f(uMouthOpen, mouthOpen);
     gl.uniform1f(uBlink, blinkAmount);
-    gl.uniform1f(uBrowRaise, browRaise);
-    gl.uniform1f(uSmile, smileAmount);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     // Expressive talking head nods & gestures driven by live voice energy (zero face warp)
-    const talkNodX = isSpeaking ? Math.sin(elapsed * 6.2) * 3.5 * voiceEnergy : 0;
-    const talkTurnY = isSpeaking ? Math.sin(elapsed * 2.9) * 5.2 * voiceEnergy : 0;
-    const talkTiltZ = isSpeaking ? Math.cos(elapsed * 2.5) * 2.1 * voiceEnergy : 0;
-    const talkLiftY = isSpeaking ? -voiceEnergy * 5.2 : 0;
-    const talkScale = isSpeaking ? 1 + voiceEnergy * 0.022 : 1;
+    const talkNodX = isSpeaking ? Math.sin(elapsed * 6.4) * 2.6 * voiceEnergy : 0;
+    const talkTurnY = isSpeaking ? Math.sin(elapsed * 3.1) * 3.8 * voiceEnergy : 0;
+    const talkTiltZ = isSpeaking ? Math.cos(elapsed * 2.7) * 1.4 * voiceEnergy : 0;
+    const talkLiftY = isSpeaking ? -voiceEnergy * 4.5 : 0;
+    const talkScale = isSpeaking ? 1 + voiceEnergy * 0.018 : 1;
 
     if (!reduceMotion) {
       const baseRx = isSmall ? 0 : -my * 5.0;
@@ -633,18 +589,6 @@
 
     // Natural eye blinking (both while talking & gently while idle)
     blinkAmount = computeBlink(elapsed);
-
-    // Expressive eyebrow emphasis & warm friendly smile while talking
-    const targetBrow = isSpeaking
-      ? Math.min(1, 0.28 + voiceEnergy * 0.65 + 0.25 * Math.max(0, Math.sin(elapsed * 2.6)))
-      : 0;
-    const targetSmile = isSpeaking
-      ? Math.min(1, 0.62 + 0.38 * Math.min(1, voiceEnergy * 1.1 + 0.2 * Math.sin(elapsed * 1.8)))
-      : 0;
-    browRaise += (targetBrow - browRaise) * (isSpeaking ? 0.16 : 0.08);
-    smileAmount += (targetSmile - smileAmount) * (isSpeaking ? 0.12 : 0.07);
-    if (!isSpeaking && browRaise < 0.003) browRaise = 0;
-    if (!isSpeaking && smileAmount < 0.003) smileAmount = 0;
 
     render(current.x, current.y, elapsed);
     rafId = window.requestAnimationFrame(loop);

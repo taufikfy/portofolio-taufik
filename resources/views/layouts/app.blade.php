@@ -56,7 +56,7 @@
   <script src="{{ asset('js/knowledgeBase.js') }}?v=2" defer></script>
   <script src="{{ asset('js/ask-taufik-chat.js') }}?v=8" defer></script>
   <script type="module" src="{{ asset('js/hero-neural-3d.js') }}?v=9"></script>
-  <script src="{{ asset('js/hero-spatial-portrait.js') }}?v=6" defer></script>
+  <script src="{{ asset('js/hero-spatial-portrait.js') }}?v=7" defer></script>
   <script src="{{ asset('js/card-tilt-3d.js') }}?v=6" defer></script>
   <script src="{{ asset('js/projects-3d.js') }}?v=6" defer></script>
   <script src="{{ asset('js/ui-polish.js') }}?v=2" defer></script>
