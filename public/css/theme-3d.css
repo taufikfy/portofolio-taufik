@@ -503,3 +503,611 @@
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   MOBILE RESPONSIVE LAYOUT AUDIT & POLISH (<= 768px & <= 480px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* Prevent mobile Safari/Chrome jank with background-attachment: fixed */
+  [data-theme="dark"] body {
+    background-attachment: scroll;
+  }
+
+  /* Guarantee zero horizontal page overflow from 3D Stage or skyline */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  .hero-skyline {
+    inset: 0;
+    background-position: center 78%;
+    opacity: 0.1;
+  }
+
+  [data-theme="dark"] .hero-skyline {
+    opacity: 0.42;
+  }
+
+  /* Hero mobile hierarchy: editorial flow (Portrait -> Borderless Tagline + CTA -> Compact Credential Bar) */
+  .hero {
+    padding-top: 74px;
+  }
+
+  .hero-headline-group {
+    margin-bottom: 2px;
+  }
+
+  .hero-stage {
+    margin-top: 6px;
+    gap: 12px;
+  }
+
+  .hero-portrait-wrap {
+    order: 1;
+    width: min(210px, 56vw);
+  }
+
+  .hero-side {
+    width: 100%;
+    padding: 0;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .hero-side-right {
+    order: 2;
+    gap: 14px;
+  }
+
+  .hero-side-left {
+    order: 3;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  /* Remove heavy glass box on mobile tagline so Hero feels airy & lets skyline breathe */
+  [data-theme="dark"] .hero-right-copy,
+  .hero-right-copy {
+    width: 100%;
+    max-width: 315px;
+    margin-inline: auto;
+    padding: 0 8px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.5;
+    opacity: 0.9;
+  }
+
+  .hero-cta-pill {
+    padding: 11px 26px;
+    font-size: 13.5px;
+    min-width: 196px;
+    justify-content: center;
+  }
+
+  .availability-pill {
+    font-size: 11.5px;
+    padding: 5px 12px 5px 9px;
+  }
+
+  /* Compact horizontal credential strip instead of tall stacked box */
+  .hero-trust-lockup {
+    width: 100%;
+    max-width: 332px;
+    margin-inline: auto;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start;
+    text-align: left !important;
+    gap: 10px;
+    padding: 9px 12px !important;
+    border-radius: 14px !important;
+  }
+
+  .hero-trust-lockup .trust-badges {
+    flex-shrink: 0;
+  }
+
+  .hero-trust-lockup .trust-dot {
+    width: 24px;
+    height: 24px;
+    font-size: 9px;
+  }
+
+  .hero-trust-lockup p {
+    font-size: 11px;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .hero-voice-btn {
+    bottom: 10px;
+    padding: 5px 12px;
+    font-size: 11px;
+  }
+
+  /* Balanced centered pill strip for affiliations on mobile */
+  .hero-logo-strip {
+    margin-top: 16px;
+    padding: 14px 0;
+  }
+
+  .hero-logos-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px 10px;
+  }
+
+  .hero-logo-item {
+    font-size: 11.5px;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(17, 17, 17, 0.04);
+    border: 1px solid rgba(17, 17, 17, 0.08);
+  }
+
+  [data-theme="dark"] .hero-logo-item {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* Projects Band: prevent 3D Coverflow side cards from triggering horizontal scroll */
+  .projects-band {
+    overflow-x: clip;
+    padding: 52px 0 60px;
+  }
+
+  .projects-top {
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .projects-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .filter-pills {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .view-mode-pills {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .filter-pill,
+  .view-mode-pill {
+    width: 100%;
+    padding: 7px 8px;
+    font-size: 12px;
+    text-align: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .projects-grid.is-stage-3d {
+    height: 295px;
+    overflow: hidden;
+    margin-inline: -14px;
+    padding-inline: 14px;
+  }
+
+  .projects-grid.is-stage-3d .project-card {
+    width: min(68vw, 255px);
+  }
+
+  .projects-grid.is-stage-3d .project-meta {
+    margin-top: 10px;
+  }
+
+  .projects-grid.is-stage-3d .project-meta h3 {
+    font-size: 14.5px;
+  }
+
+  .projects-grid.is-stage-3d .project-meta span {
+    font-size: 11.5px;
+  }
+
+  .project-flip-btn {
+    width: 28px;
+    height: 28px;
+    top: 8px;
+    right: 8px;
+  }
+
+  .project-flip-btn svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .projects-stage-controls {
+    margin-top: 10px;
+    gap: 12px;
+  }
+
+  .stage-nav-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Preserve 3D extruded glass shadows inside Experience carousel viewport */
+  .testimonials-viewport {
+    padding: 8px 4px 26px;
+    margin: -8px -4px -26px;
+  }
+
+  .testimonials-header {
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .carousel-controls {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .circle-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Section eyebrow pills, Technical Stack & GitHub Live Snake responsive alignment */
+  .eyebrow-pill {
+    font-size: 10.5px;
+    padding: 5px 12px;
+    gap: 6px;
+    letter-spacing: 0.06em;
+    max-width: 100%;
+  }
+
+  .tech-stack-panel,
+  .github-contrib-panel {
+    padding: 18px 14px 18px;
+    border-radius: 20px;
+  }
+
+  .tech-stack-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .tech-stack-pill {
+    align-self: flex-start;
+  }
+
+  .tech-stack-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .tech-stack-legend-item {
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(17, 17, 17, 0.04);
+    border: 1px solid rgba(17, 17, 17, 0.08);
+    gap: 5px;
+  }
+
+  [data-theme="dark"] .tech-stack-legend-item {
+    background: rgba(255, 255, 255, 0.045);
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+
+  .github-contrib-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .github-contrib-link {
+    align-self: flex-start;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .github-contrib-actions {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 2px;
+  }
+
+  .github-contrib-total {
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .github-snake-badge {
+    padding: 5px 11px;
+    font-size: 10.5px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .github-contrib-board {
+    padding: 12px 10px 10px;
+    border-radius: 14px;
+  }
+
+  .github-snake-footer {
+    gap: 10px;
+  }
+
+  .github-contrib-legend {
+    font-size: 11px;
+    justify-content: flex-end;
+    width: 100%;
+  }
+
+  /* Cleaner left-aligned editorial reading on narrow phone screens (no word rivers) */
+  .about-copy p,
+  .expertise-intro,
+  .expertise-card p,
+  .projects-desc,
+  .testimonial-card p,
+  .faq-panel p,
+  .modal-summary,
+  .gradcam-explain {
+    text-align: left;
+    text-justify: auto;
+    -webkit-hyphens: none;
+    hyphens: none;
+  }
+
+  /* Modals: full usable width, clear close button, smooth touch scroll */
+  .modal-backdrop {
+    padding: 12px;
+    align-items: flex-end;
+  }
+
+  .modal-card,
+  .modal-card.is-wide {
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: 20px;
+    padding: 22px 16px 20px;
+  }
+
+  .modal-card h3 {
+    font-size: 20px;
+    padding-right: 34px;
+    line-height: 1.22;
+  }
+
+  .modal-close {
+    top: 14px;
+    right: 14px;
+  }
+
+  .modal-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .modal-tab {
+    text-align: center;
+  }
+
+  .arch-flow {
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .arch-node {
+    scroll-snap-align: start;
+  }
+
+  /* Extra bottom clearance so floating Ask Taufik bubble never covers footer copyright */
+  .footer-band {
+    padding-bottom: 84px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Fit all 4 nav links + Search + Theme toggle cleanly inside 320px–480px screens */
+  .nav-wrapper {
+    top: 10px;
+    padding-inline: 8px;
+  }
+
+  .floating-nav {
+    max-width: calc(100vw - 16px);
+    gap: 2px;
+    padding: 4px 5px;
+  }
+
+  .nav-pill {
+    padding: 7px 8.5px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+
+  .nav-home-icon {
+    display: none;
+  }
+
+  .nav-search-btn,
+  .nav-theme-btn {
+    width: 30px;
+    height: 30px;
+    margin-left: 2px;
+    margin-right: 1px;
+  }
+
+  .nav-search-btn::before {
+    display: none;
+  }
+
+  .nav-search-btn svg,
+  .nav-theme-btn svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Hero compact spacing on small phones */
+  .hero-portrait-wrap {
+    width: min(215px, 60vw);
+  }
+
+  .availability-pill {
+    font-size: 12px;
+    padding: 7px 14px 7px 10px;
+  }
+
+  .hero-cta-pill {
+    width: 100%;
+    max-width: 260px;
+    justify-content: center;
+  }
+
+  /* Projects filter + 3D Stage toggle compact fit */
+  .filter-pills,
+  .view-mode-pills {
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .filter-pill,
+  .view-mode-pill {
+    padding: 6px 6px;
+    font-size: 11.5px;
+  }
+
+  .projects-grid:not(.is-stage-3d) .project-card {
+    max-width: 310px;
+    margin-inline: auto;
+  }
+
+  .projects-grid.is-stage-3d {
+    height: 268px;
+  }
+
+  .projects-grid.is-stage-3d .project-card {
+    width: min(66vw, 238px);
+  }
+
+  /* Compact 3D Flip Back Face so zero content gets clipped on small phones */
+  .project-face-back {
+    padding: 11px 12px;
+    gap: 5px;
+  }
+
+  .project-back-summary {
+    font-size: 11px;
+    line-height: 1.42;
+    -webkit-line-clamp: 2;
+  }
+
+  .project-back-metric {
+    padding: 4px 6px;
+  }
+
+  .project-back-metric strong {
+    font-size: 10px;
+  }
+
+  .project-back-metric span {
+    font-size: 8.5px;
+  }
+
+  .project-back-foot {
+    padding-top: 6px;
+  }
+
+  .project-back-cta {
+    font-size: 10.5px;
+  }
+
+  /* Slightly subtler 3D slab depth on small phones for crisp mobile balance */
+  [data-theme="dark"] .about-metric-card,
+  [data-theme="dark"] .expertise-card,
+  [data-theme="dark"] .testimonial-card,
+  [data-theme="dark"] .github-contrib-panel,
+  [data-theme="dark"] .faq-item {
+    box-shadow:
+      0 3px 0 -1px rgba(16, 21, 15, 0.95),
+      0 14px 28px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  /* FAQ & CTA compact rhythm */
+  .faq-trigger {
+    padding: 15px 14px;
+    font-size: 13.5px;
+  }
+
+  .faq-q-wrap {
+    gap: 8px;
+  }
+
+  .cta-banner {
+    padding: 36px 20px;
+    border-radius: 20px;
+  }
+
+  /* Compact Technical Stack icon tiles on small phones */
+  .tech-stack-tile {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+  }
+
+  .tech-stack-tile img,
+  .tech-stack-svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .tech-stack-label {
+    font-size: 9.5px;
+  }
+
+  .cta-buttons {
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cta-buttons .btn-primary,
+  .cta-buttons .btn-secondary,
+  .cta-buttons a,
+  .cta-buttons button {
+    width: 100%;
+    max-width: 260px;
+    justify-content: center;
+  }
+}

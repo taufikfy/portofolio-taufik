@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ asset('css/portfolio.css') }}?v=44" />
-  <link rel="stylesheet" href="{{ asset('css/theme-3d.css') }}?v=5" />
+  <link rel="stylesheet" href="{{ asset('css/theme-3d.css') }}?v=9" />
   <script>
     (function(){try{var t=localStorage.getItem('portfolio-theme');if(t!=='light'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();
   </script>
@@ -58,7 +58,7 @@
   <script type="module" src="{{ asset('js/hero-neural-3d.js') }}?v=8"></script>
   <script src="{{ asset('js/hero-spatial-portrait.js') }}?v=3" defer></script>
   <script src="{{ asset('js/card-tilt-3d.js') }}?v=6" defer></script>
-  <script src="{{ asset('js/projects-3d.js') }}?v=3" defer></script>
+  <script src="{{ asset('js/projects-3d.js') }}?v=4" defer></script>
   <script src="{{ asset('js/ui-polish.js') }}?v=2" defer></script>
 </body>
 </html>

@@ -106,7 +106,7 @@
     activeStageIdx = ((activeStageIdx % count) + count) % count;
 
     const isMobile = window.innerWidth <= 768;
-    const stepX = isMobile ? 68 : 58;
+    const stepX = isMobile ? 76 : 58;
 
     visible.forEach((card, i) => {
       // Shortest circular offset for smooth wrap-around
