@@ -285,7 +285,53 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
-/* 3D Illuminated Keycap Tiles in Tech Stack Marquee */
+/* 3D Illuminated Keycap Tiles & Obsidian Surface in Tech Stack */
+[data-theme="dark"] .tech-stack-panel {
+  background-color: rgba(18, 22, 17, 0.88);
+  background-image:
+    radial-gradient(ellipse 60% 45% at 50% 0%, rgba(139, 200, 32, 0.14) 0%, rgba(18, 22, 17, 0) 70%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="dark"] .tech-stack-pill {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #eef2ec;
+}
+
+[data-theme="dark"] .tech-stack-legend-item {
+  color: #d6ded2;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.11);
+}
+
+[data-theme="dark"] .tech-stack-dot--frontend {
+  background: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+}
+
+[data-theme="dark"] .tech-stack-dot--tools {
+  background: #a78bfa;
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.22);
+}
+
+[data-theme="dark"] .tech-stack-label {
+  color: #cdd6c8;
+}
+
+[data-theme="dark"] .tech-stack-item:hover .tech-stack-label {
+  color: #f4f7f1;
+}
+
+[data-theme="dark"] .tech-stack-svg text {
+  fill: #f4f7f1;
+}
+
 [data-theme="dark"] .tech-stack-tile {
   border-radius: 20px;
   box-shadow:
@@ -829,15 +875,16 @@
 
   .tech-stack-panel,
   .github-contrib-panel {
-    padding: 18px 14px 18px;
+    padding: 16px 14px 16px;
     border-radius: 20px;
   }
 
   .tech-stack-top {
     flex-direction: column;
-    align-items: stretch;
+    align-items: flex-start;
+    padding: 0;
     gap: 10px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
 
   .tech-stack-pill {
@@ -846,24 +893,46 @@
 
   .tech-stack-legend {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 6px;
+    justify-content: flex-start;
+    gap: 5px;
     width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tech-stack-legend::-webkit-scrollbar {
+    display: none;
   }
 
   .tech-stack-legend-item {
-    font-size: 11px;
-    padding: 4px 9px;
+    font-size: 9.5px;
+    padding: 3px 7px;
     border-radius: 999px;
-    background: rgba(17, 17, 17, 0.04);
-    border: 1px solid rgba(17, 17, 17, 0.08);
-    gap: 5px;
+    background: rgba(17, 17, 17, 0.05);
+    border: 1px solid rgba(17, 17, 17, 0.09);
+    gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .tech-stack-legend-item .tech-stack-dot {
+    width: 6px;
+    height: 6px;
   }
 
   [data-theme="dark"] .tech-stack-legend-item {
-    background: rgba(255, 255, 255, 0.045);
-    border-color: rgba(255, 255, 255, 0.09);
+    color: #dbe3d7;
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .tech-stack-marquee {
+    padding: 4px 0 6px;
+    gap: 14px;
   }
 
   .github-contrib-top {
