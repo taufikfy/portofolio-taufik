@@ -47,9 +47,9 @@
   @include('partials.ask-taufik-chat')
 
   @stack('scripts')
-  <script src="{{ asset('js/portfolio.js') }}?v=28" defer></script>
+  <script src="{{ asset('js/portfolio.js') }}?v=29" defer></script>
   <script src="{{ asset('js/github-snake.js') }}?v=3" defer></script>
-  <script src="{{ asset('js/command-palette.js') }}?v=2" defer></script>
+  <script src="{{ asset('js/command-palette.js') }}?v=3" defer></script>
   <script src="{{ asset('js/gradcam-demo.js') }}?v=5" defer></script>
   <script src="{{ asset('js/bertopic-demo.js') }}?v=1" defer></script>
   <script src="{{ asset('js/project-architecture.js') }}?v=1" defer></script>

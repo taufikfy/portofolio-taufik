@@ -4,11 +4,15 @@
     ? window.__PORTFOLIO_PROJECTS__
     : [];
 
-  // 2. Floating Nav Active State on Scroll + Hero Entrance Replay
+  // 2. Floating Nav Active State on Scroll + Smooth-Scroll Click Lock + Hero Entrance Replay
   const navPills = document.querySelectorAll(".nav-pill");
   const sections = ["home", "about", "projects", "contact"]
     .map((id) => document.getElementById(id))
     .filter(Boolean);
+
+  let navLockId = null;
+  let navLockIdleTimer = 0;
+  let navLockMaxTimer = 0;
 
   const setActiveNav = (id) => {
     navPills.forEach((pill) => {
@@ -16,7 +20,33 @@
     });
   };
 
+  const clearNavLock = () => {
+    navLockId = null;
+    window.clearTimeout(navLockIdleTimer);
+    window.clearTimeout(navLockMaxTimer);
+  };
+
+  const lockActiveNav = (id) => {
+    if (!id) return;
+    navLockId = id;
+    setActiveNav(id);
+    window.clearTimeout(navLockIdleTimer);
+    window.clearTimeout(navLockMaxTimer);
+    // Unlock smoothly after scroll settles (or safety max 1.1s for long jumps)
+    navLockIdleTimer = window.setTimeout(clearNavLock, 650);
+    navLockMaxTimer = window.setTimeout(clearNavLock, 1100);
+  };
+
+  window.PortfolioNav = { lockActiveNav };
+
   const updateActiveNavOnScroll = () => {
+    if (navLockId) {
+      // Keep clicked pill locked while smooth scrolling; extend idle timer until scroll finishes
+      window.clearTimeout(navLockIdleTimer);
+      navLockIdleTimer = window.setTimeout(clearNavLock, 140);
+      return;
+    }
+
     const scrollBottom = window.innerHeight + window.scrollY;
     const docHeight = document.documentElement.scrollHeight;
     if (docHeight - scrollBottom < 80) {
@@ -35,6 +65,17 @@
   };
 
   window.addEventListener("scroll", updateActiveNavOnScroll, { passive: true });
+  window.addEventListener("scrollend", () => {
+    if (navLockId) clearNavLock();
+  }, { passive: true });
+  // Immediately release lock if user starts manual scrolling mid-flight
+  window.addEventListener("wheel", () => {
+    if (navLockId) clearNavLock();
+  }, { passive: true });
+  window.addEventListener("touchmove", () => {
+    if (navLockId) clearNavLock();
+  }, { passive: true });
+
   updateActiveNavOnScroll();
 
   const heroSection = document.getElementById("home");
@@ -67,7 +108,7 @@
 
   navPills.forEach((pill) => {
     pill.addEventListener("click", () => {
-      setActiveNav(pill.dataset.section);
+      lockActiveNav(pill.dataset.section);
       if (pill.dataset.section === "home" && window.scrollY < 120) {
         replayHeroAnimation();
       }

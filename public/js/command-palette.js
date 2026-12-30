@@ -52,6 +52,10 @@
     const target = document.getElementById(sectionId);
     if (!target) return;
     closePalette();
+    const navMap = { home: "home", about: "about", expertise: "about", projects: "projects", experience: "projects", faq: "contact", contact: "contact" };
+    if (navMap[sectionId]) {
+      window.PortfolioNav?.lockActiveNav(navMap[sectionId]);
+    }
     target.scrollIntoView({ behavior: "smooth", block: "start" });
     showToast(`Jumped to ${label}`);
   };
