@@ -22,7 +22,7 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  let viewMode = "grid"; // "grid" | "stage"
+  let viewMode = "stage"; // Always 3D Coverflow Stage
   let activeStageIdx = 0;
 
   // ---------------------------------------------------------------------------
@@ -302,4 +302,7 @@
     },
     { passive: true }
   );
+
+  // Initialize directly in 3D Stage mode
+  setViewMode("stage");
 })();

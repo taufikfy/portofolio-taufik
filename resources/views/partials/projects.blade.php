@@ -13,15 +13,10 @@
           <button type="button" class="filter-pill" data-filter="ai">AI &amp; ML</button>
           <button type="button" class="filter-pill" data-filter="web">Web &amp; App</button>
         </div>
-
-        <div class="view-mode-pills" role="group" aria-label="Projects view mode">
-          <button type="button" class="view-mode-pill active" data-projects-view="grid" aria-pressed="true">Grid</button>
-          <button type="button" class="view-mode-pill" data-projects-view="stage" aria-pressed="false">3D Stage</button>
-        </div>
       </div>
     </div>
 
-    <div class="projects-grid" id="projectsGrid">
+    <div class="projects-grid is-stage-3d" id="projectsGrid">
       @foreach($projects as $project)
         @php
           $slugLower = strtolower($project['slug'] ?? '');
@@ -281,8 +276,8 @@
       @endforeach
     </div>
 
-    <!-- 3D Coverflow Stage Controls (visible only in 3D Stage mode) -->
-    <div id="projectsStageControls" class="projects-stage-controls hidden" aria-label="3D Stage navigation">
+    <!-- 3D Coverflow Stage Controls -->
+    <div id="projectsStageControls" class="projects-stage-controls" aria-label="3D Stage navigation">
       <button type="button" id="stagePrevBtn" class="stage-nav-btn" aria-label="Previous project">←</button>
       <div class="stage-meta-center">
         <div id="stageDots" class="stage-dots" role="tablist" aria-label="Select project slide"></div>

@@ -58,7 +58,7 @@
   <script type="module" src="{{ asset('js/hero-neural-3d.js') }}?v=8"></script>
   <script src="{{ asset('js/hero-spatial-portrait.js') }}?v=3" defer></script>
   <script src="{{ asset('js/card-tilt-3d.js') }}?v=6" defer></script>
-  <script src="{{ asset('js/projects-3d.js') }}?v=4" defer></script>
+  <script src="{{ asset('js/projects-3d.js') }}?v=5" defer></script>
   <script src="{{ asset('js/ui-polish.js') }}?v=2" defer></script>
 </body>
 </html>
