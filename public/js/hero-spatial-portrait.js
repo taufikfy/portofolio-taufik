@@ -48,6 +48,37 @@
     uniform sampler2D uDepth;
     uniform vec2 uMouse;
     uniform float uStrength;
+    uniform float uMouthOpen;
+    uniform float uBlink;
+    uniform float uFaceAnim;
+
+    // Smooth upper-eyelid blink helper (pulls real upper eyelid skin down + lash crease)
+    void applyEyeBlink(inout vec2 uv, inout float lashDarken, vec2 center, vec2 rad, float blink) {
+      if (blink <= 0.002) return;
+      float ex = (uv.x - center.x) / rad.x;
+      if (abs(ex) >= 1.12) return;
+
+      float arch = sqrt(max(0.0, 1.0 - min(1.0, ex * ex)));
+      float hEdge = 1.0 - smoothstep(0.86, 1.12, abs(ex));
+      float yTop = center.y - rad.y * arch;
+      float yBot = center.y + rad.y * 0.72 * arch;
+      float span = max(0.001, yBot - yTop);
+      float lidY = mix(yTop, yBot + 0.0015, blink);
+
+      // Inside the region now covered by the descending upper eyelid
+      if (uv.y > yTop - 0.004 && uv.y < lidY + 0.0035) {
+        float cover = smoothstep(yTop - 0.004, yTop + 0.002, uv.y) *
+                      (1.0 - smoothstep(lidY - 0.002, lidY + 0.0025, uv.y)) *
+                      hEdge * blink;
+        // Sample clean skin from upper lid area above the eye
+        float pull = (uv.y - (yTop - 0.0035)) * 0.76 + span * 0.22 * blink;
+        uv.y -= pull * cover;
+
+        // Crisp dark lash-line crease along the descending lid edge
+        float lash = exp(-pow((uv.y + pull * cover - lidY) / 0.0020, 2.0)) * hEdge * smoothstep(0.12, 0.75, blink);
+        lashDarken = max(lashDarken, lash * 0.42);
+      }
+    }
 
     void main() {
       // Multi-step iterative depth parallax (prevents silhouette tearing)
@@ -60,6 +91,61 @@
         uv = shifted;
       }
 
+      // -----------------------------------------------------------------------
+      // Facial Animation (Blink + Audio-Synced Talking Mouth) for hero-portrait
+      // -----------------------------------------------------------------------
+      float lashDarken = 0.0;
+      float insideMouth = 0.0;
+      float mouthTeeth = 0.0;
+      float mouthCavityShade = 0.0;
+
+      if (uFaceAnim > 0.5) {
+        // 1. Natural dual-eye blink (exact measured eye centers on hero-portrait.png)
+        applyEyeBlink(uv, lashDarken, vec2(0.460, 0.210), vec2(0.0295, 0.0115), uBlink);
+        applyEyeBlink(uv, lashDarken, vec2(0.573, 0.204), vec2(0.0295, 0.0115), uBlink);
+
+        // 2. Natural talking mouth + jaw drop along exact measured mouth seam
+        if (uMouthOpen > 0.004) {
+          float mx = (uv.x - 0.518) / 0.0445;
+          float mArch = pow(max(0.0, 1.0 - min(1.0, mx * mx)), 0.72);
+          float seamY = 0.3230 - (uv.x - 0.518) * 0.014 + 0.0018 * mx * mx;
+
+          float openH = uMouthOpen * 0.0155 * mArch;
+          float topEdge = seamY - openH * 0.20;
+          float botEdge = seamY + openH * 0.92;
+
+          // Smooth horizontal/vertical falloff for jaw & lower lip so collar never moves
+          float jawHoriz = 1.0 - smoothstep(0.032, 0.098, abs(uv.x - 0.518));
+          float jawVert = 1.0 - smoothstep(0.352, 0.402, uv.y);
+
+          if (uv.y >= topEdge && uv.y <= botEdge && abs(mx) < 1.0 && openH > 0.0008) {
+            // Inside the open oral cavity
+            float edgeSoftTop = smoothstep(topEdge, topEdge + 0.0022, uv.y);
+            float edgeSoftBot = 1.0 - smoothstep(botEdge - 0.0024, botEdge, uv.y);
+            float cornerSoft = 1.0 - smoothstep(0.78, 1.0, abs(mx));
+            insideMouth = edgeSoftTop * edgeSoftBot * cornerSoft;
+
+            float tCav = clamp((uv.y - topEdge) / max(0.0008, botEdge - topEdge), 0.0, 1.0);
+            // Subtle upper teeth gleam just beneath upper lip when mouth opens wide enough
+            float teethBand = smoothstep(0.06, 0.22, tCav) * (1.0 - smoothstep(0.34, 0.54, tCav));
+            float teethHoriz = 1.0 - smoothstep(0.45, 0.85, abs(mx));
+            mouthTeeth = teethBand * teethHoriz * smoothstep(0.22, 0.65, uMouthOpen);
+            // Gentle inner shading (darker center/upper rim, subtle warm floor)
+            mouthCavityShade = mix(0.055, 0.135, smoothstep(0.45, 0.95, tCav));
+          } else if (uv.y > botEdge && uv.y < 0.404) {
+            // Lower lip & chin smoothly descend with the jaw
+            float lowerFollow = smoothstep(botEdge, botEdge + 0.004, uv.y);
+            float jawShift = uMouthOpen * 0.0142 * mix(0.55, 1.0, mArch) * jawHoriz * jawVert * lowerFollow;
+            uv.y -= jawShift;
+          } else if (uv.y < topEdge && uv.y > 0.304 && abs(mx) < 1.15) {
+            // Subtle upper-lip flex while keeping nose & cheeks rock solid
+            float upMask = (1.0 - smoothstep(0.0, 0.016, topEdge - uv.y)) * (1.0 - smoothstep(0.75, 1.15, abs(mx)));
+            uv.y += openH * 0.22 * upMask;
+          }
+        }
+      }
+
+      uv = clamp(uv, vec2(0.002), vec2(0.998));
       vec4 tex = texture2D(uImage, uv);
       float alpha = tex.a;
 
@@ -75,6 +161,14 @@
       // Editorial B&W + crisp contrast (matches grayscale(100%) contrast(1.06))
       float luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
       luma = clamp((luma - 0.5) * 1.08 + 0.5, 0.0, 1.0);
+
+      // Apply eyelash crease darkening & realistic oral cavity shading
+      luma *= (1.0 - lashDarken);
+      if (insideMouth > 0.01) {
+        float cavLuma = mix(mouthCavityShade, 0.72, mouthTeeth * 0.72);
+        luma = mix(luma, cavLuma, insideMouth);
+      }
+
       vec3 color = vec3(luma);
 
       // Compute 3D surface normal from depth gradient for subtle dynamic rim-light
@@ -141,6 +235,9 @@
   const uDepth = gl.getUniformLocation(prog, "uDepth");
   const uMouse = gl.getUniformLocation(prog, "uMouse");
   const uStrength = gl.getUniformLocation(prog, "uStrength");
+  const uMouthOpen = gl.getUniformLocation(prog, "uMouthOpen");
+  const uBlink = gl.getUniformLocation(prog, "uBlink");
+  const uFaceAnim = gl.getUniformLocation(prog, "uFaceAnim");
 
   gl.uniform1i(uImage, 0);
   gl.uniform1i(uDepth, 1);
@@ -289,6 +386,7 @@
 
   let ready = false;
   let naturalAspect = 768 / 810;
+  let enableFaceAnim = true;
 
   const resize = () => {
     const w = wrap.clientWidth || 340;
@@ -302,6 +400,7 @@
   const uploadSourceImage = (sourceImg) => {
     if (!sourceImg.naturalWidth || !sourceImg.naturalHeight) return;
     naturalAspect = sourceImg.naturalWidth / sourceImg.naturalHeight;
+    enableFaceAnim = sourceImg.src.includes("hero-portrait.png");
     resize();
 
     gl.activeTexture(gl.TEXTURE0);
@@ -339,14 +438,39 @@
   let rafId = 0;
   let startTime = performance.now();
 
-  // Audio-reactive speech state
+  // Audio-reactive speech + facial animation state (lip-sync + natural blinking)
   let isSpeaking = false;
   let voiceEnergy = 0;
+  let mouthOpen = 0;
+  let blinkAmount = 0;
+  let blinkPhaseStart = -10;
+  let nextBlinkAt = 1.6;
   let wordPulse = 0;
   let audioCtx = null;
   let analyser = null;
   let analyserData = null;
   const connectedAudios = new WeakSet();
+
+  const triggerBlinkNow = (elapsedSec) => {
+    blinkPhaseStart = elapsedSec;
+    nextBlinkAt = elapsedSec + (isSpeaking ? 1.8 + Math.random() * 1.5 : 3.0 + Math.random() * 2.2);
+  };
+
+  const computeBlink = (elapsedSec) => {
+    if (elapsedSec >= nextBlinkAt) {
+      triggerBlinkNow(elapsedSec);
+    }
+    const dt = elapsedSec - blinkPhaseStart;
+    if (dt < 0 || dt > 0.23) return 0;
+    // Human blink curve: fast close (75ms), brief hold (35ms), smooth open (120ms)
+    if (dt < 0.075) {
+      const t = dt / 0.075;
+      return t * t * (3 - 2 * t);
+    }
+    if (dt < 0.11) return 1.0;
+    const t = (dt - 0.11) / 0.12;
+    return 1.0 - t * t * (3 - 2 * t);
+  };
 
   const attachAudioAnalyser = (audioEl) => {
     if (!audioEl || connectedAudios.has(audioEl)) return;
@@ -385,12 +509,13 @@
       }
     }
     // Natural cadence envelope for browser speechSynthesis fallback
-    wordPulse *= 0.88;
+    wordPulse *= 0.86;
+    const syllable = Math.max(0, Math.sin(elapsed * 14.5)) * (0.55 + 0.45 * Math.sin(elapsed * 5.2 + 0.7));
     const cadence =
-      0.34 +
-      0.28 * Math.abs(Math.sin(elapsed * 7.2)) +
-      0.22 * Math.abs(Math.sin(elapsed * 11.4 + 1.1)) +
-      wordPulse * 0.35;
+      0.16 +
+      0.58 * syllable +
+      0.24 * Math.abs(Math.sin(elapsed * 9.8 + 1.4)) +
+      wordPulse * 0.42;
     return Math.min(1, cadence);
   };
 
@@ -401,6 +526,9 @@
     gl.uniform2f(uMouse, mx, my);
     // Keep UV displacement ultra-subtle so facial proportions stay 100% natural (zero warp)
     gl.uniform1f(uStrength, isSmall ? 0.005 : 0.0085);
+    gl.uniform1f(uFaceAnim, enableFaceAnim ? 1.0 : 0.0);
+    gl.uniform1f(uMouthOpen, mouthOpen);
+    gl.uniform1f(uBlink, blinkAmount);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
     // Expressive talking head nods & gestures driven by live voice energy (zero face warp)
@@ -446,7 +574,19 @@
     current.y += (goalY - current.y) * 0.09;
 
     const targetEnergy = sampleVoiceEnergy(elapsed);
-    voiceEnergy += (targetEnergy - voiceEnergy) * (isSpeaking ? 0.28 : 0.14);
+    voiceEnergy += (targetEnergy - voiceEnergy) * (isSpeaking ? 0.34 : 0.16);
+
+    // Snappy syllable-level mouth open/close synced with live voice energy
+    let targetMouth = 0;
+    if (isSpeaking && voiceEnergy > 0.04) {
+      const syllMod = 0.52 + 0.48 * Math.abs(Math.sin(elapsed * 11.8 + Math.sin(elapsed * 3.7)));
+      targetMouth = Math.min(1, Math.max(0, (voiceEnergy - 0.04) * 1.35 * syllMod));
+    }
+    mouthOpen += (targetMouth - mouthOpen) * (targetMouth > mouthOpen ? 0.42 : 0.28);
+    if (!isSpeaking && mouthOpen < 0.003) mouthOpen = 0;
+
+    // Natural eye blinking (both while talking & gently while idle)
+    blinkAmount = computeBlink(elapsed);
 
     render(current.x, current.y, elapsed);
     rafId = window.requestAnimationFrame(loop);
@@ -455,8 +595,13 @@
   // Expose API so Ask Taufik chatbot can also animate the Hero portrait when speaking
   window.HeroVoiceMotion = {
     setSpeaking(active, audioEl = null) {
+      const wasSpeaking = isSpeaking;
       isSpeaking = Boolean(active);
       wrap.classList.toggle("is-speaking", isSpeaking);
+      if (isSpeaking && !wasSpeaking) {
+        // Trigger an immediate friendly blink as Taufik starts speaking
+        triggerBlinkNow((performance.now() - startTime) * 0.001 + 0.06);
+      }
       if (isSpeaking && audioEl) {
         attachAudioAnalyser(audioEl);
       }
@@ -464,6 +609,9 @@
     },
     pulseWord() {
       wordPulse = 1;
+    },
+    blink() {
+      triggerBlinkNow((performance.now() - startTime) * 0.001);
     },
   };
 
@@ -546,6 +694,7 @@
     }
 
     heroSpeakingSelf = true;
+    window.HeroVoiceMotion?.blink();
     voiceBtn.classList.add("is-loading");
     voiceBtn.setAttribute("aria-pressed", "true");
     if (voiceBtnLabel) voiceBtnLabel.textContent = "Loading...";
