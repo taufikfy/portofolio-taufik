@@ -823,6 +823,10 @@
     isOpen = false;
     stopListening();
     stopSpeaking();
+    // Move focus out of the dialog before setting aria-hidden="true"
+    if (win.contains(document.activeElement)) {
+      fab.focus({ preventScroll: true });
+    }
     win.classList.add("hidden");
     win.setAttribute("aria-hidden", "true");
     fab.classList.remove("is-open");

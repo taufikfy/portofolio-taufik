@@ -21,7 +21,7 @@
         spellcheck="false"
         aria-label="Command palette search"
       />
-      <kbd class="cmdk-esc-kbd">ESC</kbd>
+      <button type="button" id="cmdkCloseBtn" class="cmdk-esc-kbd" aria-label="Close command palette">ESC ✕</button>
     </div>
 
     <div id="cmdkList" class="cmdk-list" role="listbox" aria-label="Command results"></div>

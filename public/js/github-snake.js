@@ -63,14 +63,27 @@
 
   hydratePayload(payload);
 
-  // Light editorial sage/white/lime/charcoal palette
-  const LEVEL_COLORS = [
+  // Light & Dark editorial palettes
+  const LEVEL_COLORS_LIGHT = [
     "#e5e9e2", // 0 - empty
     "#d4f1a0", // 1 - low
     "#a3dc34", // 2 - medium
     "#77b614", // 3 - high
     "#3f7a0b", // 4 - very high
   ];
+
+  const LEVEL_COLORS_DARK = [
+    "#1c231b", // 0 - empty (dark charcoal-moss)
+    "#284517", // 1 - low
+    "#4d8216", // 2 - medium
+    "#7ec01d", // 3 - high
+    "#b4f13e", // 4 - very high
+  ];
+
+  const getLevelColors = () =>
+    document.documentElement.getAttribute("data-theme") === "dark"
+      ? LEVEL_COLORS_DARK
+      : LEVEL_COLORS_LIGHT;
 
   const LEVEL_LABELS = [
     "No contributions",
@@ -319,6 +332,8 @@
 
     const step = cellSize + cellGap;
     const radius = Math.max(2.5, cellSize * 0.24);
+    const isDarkTheme = document.documentElement.getAttribute("data-theme") === "dark";
+    const levelColors = getLevelColors();
 
     // Draw calendar grid
     for (let r = 0; r < rows; r++) {
@@ -330,7 +345,7 @@
         const y = boardPadY + r * step;
 
         drawRoundedRect(x, y, cellSize, cellSize, radius);
-        ctx.fillStyle = LEVEL_COLORS[cell.level] || LEVEL_COLORS[0];
+        ctx.fillStyle = levelColors[cell.level] || levelColors[0];
         ctx.fill();
 
         if (cell.pop > 0) {
@@ -341,7 +356,7 @@
         }
 
         if (hoveredCell && hoveredCell.row === r && hoveredCell.col === c) {
-          ctx.strokeStyle = "#141613";
+          ctx.strokeStyle = isDarkTheme ? "#f2f5ef" : "#141613";
           ctx.lineWidth = 1.5;
           ctx.stroke();
         }

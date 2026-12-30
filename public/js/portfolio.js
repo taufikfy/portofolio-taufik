@@ -383,11 +383,17 @@
     }
   });
 
+  const cleanupProjectModal = () => {
+    window.GradCamDemo?.hide();
+    window.BertopicDemo?.hide();
+    window.ProjectArchitecture?.reset();
+  };
+
   [projectModal, contactModal].forEach((modal) => {
     modal?.addEventListener("click", (e) => {
       if (e.target === modal) {
         modal.classList.add("hidden");
-        if (modal === projectModal) window.GradCamDemo?.hide();
+        if (modal === projectModal) cleanupProjectModal();
       }
     });
   });
@@ -396,7 +402,7 @@
     if (e.key === "Escape") {
       projectModal?.classList.add("hidden");
       contactModal?.classList.add("hidden");
-      window.GradCamDemo?.hide();
+      cleanupProjectModal();
     }
   });
 

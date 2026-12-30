@@ -2421,7 +2421,8 @@ footer[id] {
 }
 
 .modal-eyebrow {
-  display: inline-block;
+  display: block;
+  padding-right: 40px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -4420,6 +4421,13 @@ footer[id] {
     white-space: nowrap;
   }
 
+  /* Prevent side 3D Stage cards' titles from colliding into the active center card title on mobile */
+  .projects-grid.is-stage-3d .project-card:not(.is-stage-center) .project-meta {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+
   .gradcam-grid {
     grid-template-columns: 1fr;
   }
@@ -6114,6 +6122,7 @@ body::before {
   background: rgba(255, 255, 255, 0.06);
 }
 
+[data-theme="dark"] .filter-pill.active,
 [data-theme="dark"] .modal-tab.is-active,
 [data-theme="dark"] .gradcam-sample-btn.is-active,
 [data-theme="dark"] .gradcam-toggle-btn.is-active,
@@ -6125,6 +6134,68 @@ body::before {
 [data-theme="dark"] .ask-send-btn {
   background: var(--accent);
   color: #141613;
+}
+
+.cmdk-esc-kbd {
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+}
+
+[data-theme="dark"] .cmdk-esc-kbd,
+[data-theme="dark"] .cmdk-footer kbd {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #d6dcd3;
+}
+
+[data-theme="dark"] .cmdk-esc-kbd:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .gradcam-reset-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e4e8e1;
+}
+
+[data-theme="dark"] .gradcam-reset-btn:hover,
+[data-theme="dark"] .gradcam-reset-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(163, 220, 52, 0.45);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .gradcam-upload-bar {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme="dark"] .gradcam-upload-title {
+  color: #f2f4ef;
+}
+
+[data-theme="dark"] .gradcam-upload-status {
+  color: #b4bcb0;
+}
+
+[data-theme="dark"] .ask-chip {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #dce2d8;
+}
+
+[data-theme="dark"] .ask-chip:hover,
+[data-theme="dark"] .ask-chip:focus-visible {
+  background: rgba(163, 220, 52, 0.16);
+  border-color: rgba(163, 220, 52, 0.45);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .gh-swatch--0 {
+  background: #1c231b;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 [data-theme="dark"] .cmdk-item.is-active .cmdk-item-text small {

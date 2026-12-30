@@ -74,20 +74,26 @@
 
     if (matchCard) {
       matchCard.classList.remove("hidden");
-      matchCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      const projectsSec = document.getElementById("projects");
+      if (projectsSec) {
+        projectsSec.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        matchCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
 
       window.clearTimeout(highlightTimer);
-      // Slight delay so user sees the highlight pulse as scroll settles
+      // Rotate 3D Stage carousel to focus the selected project + apply highlight pulse
       window.setTimeout(() => {
+        window.Projects3D?.focusCard(matchCard);
         matchCard.classList.add("is-highlighted");
         matchCard.focus({ preventScroll: true });
-      }, 280);
+      }, 140);
 
       highlightTimer = window.setTimeout(() => {
         matchCard.classList.remove("is-highlighted");
       }, 3600);
 
-      showToast(`Highlighted project: ${project.title}`);
+      showToast(`Selected project: ${project.title}`);
     } else {
       document.getElementById("projects")?.scrollIntoView({ behavior: "smooth" });
     }
@@ -338,6 +344,9 @@
   };
 
   // Triggers
+  const closeBtn = document.getElementById("cmdkCloseBtn");
+  closeBtn?.addEventListener("click", closePalette);
+
   triggerBtn?.addEventListener("click", () => {
     if (isOpen) {
       closePalette();

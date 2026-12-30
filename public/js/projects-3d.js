@@ -406,6 +406,20 @@
     { passive: true }
   );
 
+  // Expose helper so Command Palette can rotate 3D Stage to any project card
+  window.Projects3D = {
+    focusCard(cardEl) {
+      if (!cardEl || viewMode !== "stage") return false;
+      const visible = getVisibleCards();
+      const idx = visible.indexOf(cardEl);
+      if (idx === -1) return false;
+      allCards.forEach((c) => c.classList.remove("is-flipped"));
+      activeStageIdx = idx;
+      layoutStage();
+      return true;
+    },
+  };
+
   // Initialize directly in 3D Stage mode
   setViewMode("stage");
 })();
