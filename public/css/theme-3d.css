@@ -521,12 +521,16 @@
 
   .hero-skyline {
     inset: 0;
-    background-position: center 78%;
-    opacity: 0.1;
+    background-size: 122% auto;
+    background-position: center 36%;
+    opacity: 0.24;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 4%, rgba(0, 0, 0, 0.78) 18%, #000 42%, rgba(0, 0, 0, 0.85) 70%, transparent 94%);
+    mask-image: linear-gradient(to bottom, transparent 4%, rgba(0, 0, 0, 0.78) 18%, #000 42%, rgba(0, 0, 0, 0.85) 70%, transparent 94%);
   }
 
   [data-theme="dark"] .hero-skyline {
-    opacity: 0.42;
+    opacity: 0.78;
+    filter: saturate(1.16) brightness(1.16) contrast(1.1);
   }
 
   /* Hero mobile hierarchy: editorial flow (Portrait -> Borderless Tagline + CTA -> Compact Credential Bar) */

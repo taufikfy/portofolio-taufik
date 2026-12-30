@@ -121,20 +121,21 @@ function initHeroAi3D(THREE) {
 
   const syncThemePalette = () => {
     const dark = isDarkTheme();
+    const compact = window.innerWidth <= 768;
     nodeMat.color.setHex(dark ? 0xe9f2e4 : 0x161a14);
     nodeMat.emissive.setHex(dark ? 0x6ea814 : 0x2b4508);
-    nodeMat.emissiveIntensity = dark ? 0.5 : 0.2;
+    nodeMat.emissiveIntensity = dark ? 0.55 : 0.24;
 
     synapseMat.color.setHex(dark ? 0xa3dc34 : 0x1a2215);
-    synapseMat.opacity = dark ? 0.36 : 0.3;
+    synapseMat.opacity = dark ? (compact ? 0.44 : 0.36) : 0.32;
 
     tensorEdgeMat.color.setHex(dark ? 0xa3dc34 : 0x1a2215);
-    tensorEdgeMat.opacity = dark ? 0.36 : 0.28;
+    tensorEdgeMat.opacity = dark ? (compact ? 0.44 : 0.36) : 0.3;
 
     pulseMat.color.setHex(dark ? 0xe8ff9c : 0xf4ffe0);
 
     gridMat.color.setHex(dark ? 0x9ae024 : 0x263119);
-    gridMat.opacity = dark ? 0.14 : 0.075;
+    gridMat.opacity = dark ? (compact ? 0.2 : 0.14) : (compact ? 0.11 : 0.075);
   };
   syncThemePalette();
 
@@ -150,7 +151,7 @@ function initHeroAi3D(THREE) {
   const neuralGroup = new THREE.Group();
   const neuralPulses = [];
 
-  if (!isSmall) {
+  {
     const layers = [
       { x: -0.58, count: 3, radius: 0.34 }, // Input layer
       { x: 0.0, count: 5, radius: 0.44 },   // Hidden layer
@@ -194,8 +195,9 @@ function initHeroAi3D(THREE) {
     synGeo.setAttribute("position", new THREE.Float32BufferAttribute(edgeVerts, 3));
     neuralGroup.add(new THREE.LineSegments(synGeo, synapseMat));
 
-    // Create 8 live signal pulses travelling through the neural network
-    for (let p = 0; p < 8; p++) {
+    // Create live signal pulses travelling through the neural network
+    const pulseCount = isSmall ? 5 : 8;
+    for (let p = 0; p < pulseCount; p++) {
       const pair = edgePairs[(p * 3) % edgePairs.length];
       const dot = new THREE.Mesh(pulseGeo, pulseMat);
       neuralGroup.add(dot);
@@ -203,13 +205,13 @@ function initHeroAi3D(THREE) {
         mesh: dot,
         a: pair[0],
         b: pair[1],
-        t: p / 8,
+        t: p / pulseCount,
         speed: 0.55 + (p % 3) * 0.18,
         edgePairs,
       });
     }
 
-    // Positioned cleanly in the open left pocket (between Availability pill & Trust lockup)
+    // Positioned cleanly in the open left pocket
     neuralGroup.position.set(-4.05, -0.22, 0.25);
     neuralGroup.scale.setScalar(0.92);
     root.add(neuralGroup);
@@ -222,7 +224,7 @@ function initHeroAi3D(THREE) {
   let tensorCore = null;
   const tensorCells = [];
 
-  if (!isSmall) {
+  {
     const step = 0.28;
     const cellGeo = new THREE.BoxGeometry(0.068, 0.068, 0.068);
     const outerFrameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.68, 0.68, 0.68));
@@ -283,6 +285,9 @@ function initHeroAi3D(THREE) {
   // ---------------------------------------------------------------------------
   // Sizing & Pointer Parallax
   // ---------------------------------------------------------------------------
+  let neuralBaseY = -0.22;
+  let tensorBaseY = -0.18;
+
   const resize = () => {
     const w = mount.clientWidth || hero.clientWidth;
     const h = mount.clientHeight || hero.clientHeight;
@@ -290,12 +295,31 @@ function initHeroAi3D(THREE) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    syncThemePalette();
 
-    if (!isSmall) {
+    const compact = w <= 768;
+    if (compact) {
+      // Fit both 3D AI objects cleanly on the left & right flanks of the mobile portrait
+      const halfVisH = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
+      const halfVisW = halfVisH * camera.aspect;
+      const spreadX = Math.max(0.88, halfVisW * 0.78);
+      neuralBaseY = 0.56;
+      tensorBaseY = 0.52;
+      neuralGroup.position.set(-spreadX, neuralBaseY, 0.1);
+      neuralGroup.scale.setScalar(0.48);
+      tensorGroup.position.set(spreadX, tensorBaseY, 0.1);
+      tensorGroup.scale.setScalar(0.52);
+      waveGrid.position.set(0, -1.78, -0.7);
+    } else {
       // Keep both AI objects neatly tucked in the open flanks across desktop widths
       const spread = Math.min(4.2, Math.max(3.15, camera.aspect * 2.15));
-      neuralGroup.position.x = -spread;
-      tensorGroup.position.x = spread;
+      neuralBaseY = -0.22;
+      tensorBaseY = -0.18;
+      neuralGroup.position.set(-spread, neuralBaseY, 0.25);
+      neuralGroup.scale.setScalar(0.92);
+      tensorGroup.position.set(spread, tensorBaseY, 0.25);
+      tensorGroup.scale.setScalar(0.95);
+      waveGrid.position.set(0, -2.08, -0.7);
     }
   };
 
@@ -335,36 +359,34 @@ function initHeroAi3D(THREE) {
     root.position.y = eased.y * 0.08;
 
     // Animate 3D Neural Network + live firing signal pulses
-    if (!isSmall) {
-      neuralGroup.rotation.y = elapsed * 0.34 + eased.x * 0.35;
-      neuralGroup.rotation.x = Math.sin(elapsed * 0.5) * 0.16 + eased.y * 0.2;
-      neuralGroup.position.y = -0.22 + Math.sin(elapsed * 0.95) * 0.1;
+    neuralGroup.rotation.y = elapsed * 0.34 + eased.x * 0.35;
+    neuralGroup.rotation.x = Math.sin(elapsed * 0.5) * 0.16 + eased.y * 0.2;
+    neuralGroup.position.y = neuralBaseY + Math.sin(elapsed * 0.95) * 0.08;
 
-      for (const pulse of neuralPulses) {
-        pulse.t += dt * pulse.speed;
-        if (pulse.t >= 1) {
-          pulse.t = 0;
-          const next = pulse.edgePairs[Math.floor(Math.random() * pulse.edgePairs.length)];
-          pulse.a = next[0];
-          pulse.b = next[1];
-        }
-        pulse.mesh.position.lerpVectors(pulse.a, pulse.b, pulse.t);
+    for (const pulse of neuralPulses) {
+      pulse.t += dt * pulse.speed;
+      if (pulse.t >= 1) {
+        pulse.t = 0;
+        const next = pulse.edgePairs[Math.floor(Math.random() * pulse.edgePairs.length)];
+        pulse.a = next[0];
+        pulse.b = next[1];
       }
+      pulse.mesh.position.lerpVectors(pulse.a, pulse.b, pulse.t);
+    }
 
-      // Animate 3D AI Tensor Matrix Cube + counter-rotating core
-      tensorGroup.rotation.y = -elapsed * 0.36 + eased.x * 0.35;
-      tensorGroup.rotation.x = elapsed * 0.22 + eased.y * 0.2;
-      tensorGroup.position.y = -0.18 + Math.sin(elapsed * 0.95 + 1.8) * 0.1;
+    // Animate 3D AI Tensor Matrix Cube + counter-rotating core
+    tensorGroup.rotation.y = -elapsed * 0.36 + eased.x * 0.35;
+    tensorGroup.rotation.x = elapsed * 0.22 + eased.y * 0.2;
+    tensorGroup.position.y = tensorBaseY + Math.sin(elapsed * 0.95 + 1.8) * 0.08;
 
-      if (tensorCore) {
-        tensorCore.rotation.y = elapsed * 1.1;
-        tensorCore.rotation.z = elapsed * 0.8;
-      }
+    if (tensorCore) {
+      tensorCore.rotation.y = elapsed * 1.1;
+      tensorCore.rotation.z = elapsed * 0.8;
+    }
 
-      for (const item of tensorCells) {
-        const s = 0.84 + 0.18 * Math.sin(elapsed * 2.2 + item.phase);
-        item.mesh.scale.setScalar(s);
-      }
+    for (const item of tensorCells) {
+      const s = 0.84 + 0.18 * Math.sin(elapsed * 2.2 + item.phase);
+      item.mesh.scale.setScalar(s);
     }
 
     // Gentle wave undulation on perspective grid
