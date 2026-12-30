@@ -156,6 +156,7 @@
       currentAudio = audio;
 
       const cleanup = () => {
+        window.HeroVoiceMotion?.setSpeaking(false);
         if (currentAudio === audio) {
           currentAudio = null;
         }
@@ -165,6 +166,7 @@
         }
       };
 
+      audio.onplaying = () => window.HeroVoiceMotion?.setSpeaking(true, audio);
       audio.onended = cleanup;
       audio.onerror = () => {
         cleanup();

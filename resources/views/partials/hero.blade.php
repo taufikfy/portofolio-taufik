@@ -1,6 +1,8 @@
 <!-- Hero Section -->
 <section id="home" class="hero is-animated">
+  <div class="hero-skyline" aria-hidden="true"></div>
   <div class="hero-glow" aria-hidden="true"></div>
+  <div id="heroNeural3d" class="hero-neural-3d" aria-hidden="true"></div>
   <div class="container hero-inner">
     <div class="hero-headline-group">
       <p class="hero-greeting">Hi I'm {{ $profile['short_name'] }}</p>
@@ -27,10 +29,23 @@
         </div>
       </div>
 
-      <!-- Center Layered Portrait -->
-      <div class="hero-portrait-wrap" title="Click to upload your own portrait photo">
-        <img id="heroCustomPhoto" class="hero-portrait-cutout" src="{{ asset('images/hero-portrait.png') }}" alt="{{ $profile['name'] }} portrait" />
-        <input type="file" id="photoUploadInput" accept="image/*" class="hidden" aria-label="Upload custom portrait" />
+      <!-- Center Layered Portrait (WebGL 3D Spatial Photo with auto volumetric depth map) -->
+      @php
+        $hasCustomDepth = file_exists(public_path('images/hero-portrait-depth.png'));
+      @endphp
+      <div class="hero-portrait-wrap">
+        <div id="heroVoiceAura" class="hero-voice-aura" aria-hidden="true"></div>
+        <img id="heroCustomPhoto" class="hero-portrait-cutout" src="{{ asset('images/hero-portrait.png') }}" alt="{{ $profile['name'] }} portrait" draggable="false" />
+        <canvas
+          id="heroSpatialCanvas"
+          class="hero-spatial-canvas"
+          data-depth-url="{{ $hasCustomDepth ? asset('images/hero-portrait-depth.png') : '' }}"
+          aria-hidden="true"
+        ></canvas>
+        <button type="button" id="heroVoiceBtn" class="hero-voice-btn" aria-pressed="false" title="Hear Taufik introduce himself">
+          <span class="hero-voice-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span id="heroVoiceBtnLabel">Say Hi</span>
+        </button>
       </div>
 
       <!-- Right Column Elements -->

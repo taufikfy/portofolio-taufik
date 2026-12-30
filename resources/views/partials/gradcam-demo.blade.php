@@ -18,25 +18,33 @@
   <div class="gradcam-grid">
     <!-- Precision Stacked 2-Layer Viewport -->
     <div class="gradcam-stage-col">
-      <div class="gradcam-viewport">
-        <img
-          id="gradcamBaseImg"
-          class="gradcam-layer gradcam-layer-base"
-          src="{{ asset('images/gradcam/mri-meningioma.png') }}"
-          alt="Original Brain MRI scan"
-        />
-        <img
-          id="gradcamHeatmapImg"
-          class="gradcam-layer gradcam-layer-heatmap"
-          src="{{ asset('images/gradcam/heatmap-meningioma.png') }}"
-          alt="Grad-CAM activation heatmap overlay"
-          style="opacity: 0.65;"
-        />
+      <div id="gradcamViewport" class="gradcam-viewport">
+        <div id="gradcamStackStage" class="gradcam-stack-stage">
+          <img
+            id="gradcamBaseImg"
+            class="gradcam-layer gradcam-layer-base"
+            src="{{ asset('images/gradcam/mri-meningioma.png') }}"
+            alt="Original Brain MRI scan"
+          />
+          <div class="gradcam-layer gradcam-layer-clahe" aria-hidden="true">
+            <span>CLAHE · conv5_block3_out</span>
+          </div>
+          <img
+            id="gradcamHeatmapImg"
+            class="gradcam-layer gradcam-layer-heatmap"
+            src="{{ asset('images/gradcam/heatmap-meningioma.png') }}"
+            alt="Grad-CAM activation heatmap overlay"
+            style="opacity: 0.65;"
+          />
+        </div>
         <div id="gradcamLoadingOverlay" class="gradcam-loading hidden" aria-live="polite">
           <span class="gradcam-spinner" aria-hidden="true"></span>
           <span id="gradcamLoadingText">Running ResNet-50 + Grad-CAM...</span>
         </div>
         <span id="gradcamModeTag" class="gradcam-mode-tag">Grad-CAM · 65%</span>
+        <button type="button" id="gradcam3dToggleBtn" class="gradcam-3d-btn" aria-pressed="false" title="Toggle 3D Isometric MRI Layer Stack">
+          3D Stack
+        </button>
       </div>
 
       <div class="gradcam-scale" aria-hidden="true">

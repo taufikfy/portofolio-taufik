@@ -13,19 +13,44 @@
           <button type="button" class="filter-pill" data-filter="ai">AI &amp; ML</button>
           <button type="button" class="filter-pill" data-filter="web">Web &amp; App</button>
         </div>
+
+        <div class="view-mode-pills" role="group" aria-label="Projects view mode">
+          <button type="button" class="view-mode-pill active" data-projects-view="grid" aria-pressed="true">Grid</button>
+          <button type="button" class="view-mode-pill" data-projects-view="stage" aria-pressed="false">3D Stage</button>
+        </div>
       </div>
     </div>
 
-    <div class="projects-grid">
+    <div class="projects-grid" id="projectsGrid">
       @foreach($projects as $project)
+        @php
+          $slugLower = strtolower($project['slug'] ?? '');
+          $titleLower = strtolower($project['title'] ?? '');
+          $isNeuroDemo = $slugLower === 'neurovision' || str_contains($titleLower, 'neurovision');
+          $isBertopicDemo = $slugLower === 'bertopic' || str_contains($titleLower, 'bertopic');
+          $hasLiveDemo = $isNeuroDemo || $isBertopicDemo;
+        @endphp
         <article
-          class="project-card"
+          class="project-card {{ $hasLiveDemo ? 'has-live-demo' : '' }}"
           data-category="{{ $project['filter'] }}"
           data-project-id="{{ $project['id'] }}"
           tabindex="0"
           role="button"
           aria-label="View {{ $project['title'] }} project details"
         >
+          <div class="project-flip-scene">
+            <div class="project-flip-inner">
+              <div class="project-face project-face-front">
+                @if($hasLiveDemo)
+                  <span class="project-live-badge"><i aria-hidden="true"></i>Live AI Demo</span>
+                @endif
+                <button
+                  type="button"
+                  class="project-flip-btn"
+                  data-flip-toggle="1"
+                  aria-label="Flip {{ $project['title'] }} for quick specs"
+                  title="Quick Specs (Flip 3D)"
+                >↻</button>
           @if(!empty($project['image']))
             @php
               $projImgSrc = (str_starts_with($project['image'], 'data:') || str_starts_with($project['image'], 'http'))
@@ -216,6 +241,37 @@
                 </div>
             @endswitch
           @endif
+              </div>
+
+              <div class="project-face project-face-back" aria-hidden="true">
+                <div class="project-back-head">
+                  <span class="project-back-tag">{{ $project['filter'] === 'ai' ? 'AI & ML' : 'Web & App' }}</span>
+                  <button
+                    type="button"
+                    class="project-flip-btn is-back"
+                    data-flip-toggle="1"
+                    aria-label="Flip back"
+                    title="Back to preview"
+                  >✕</button>
+                </div>
+                <p class="project-back-summary">{{ \Illuminate\Support\Str::limit($project['summary'] ?? '', 145) }}</p>
+                @if(!empty($project['metrics']))
+                  <div class="project-back-metrics">
+                    @foreach(array_slice($project['metrics'], 0, 3) as $metric)
+                      <div class="project-back-metric">
+                        <strong>{{ $metric['value'] }}</strong>
+                        <span>{{ $metric['label'] }}</span>
+                      </div>
+                    @endforeach
+                  </div>
+                @endif
+                <div class="project-back-foot">
+                  <span class="project-back-stack">{{ \Illuminate\Support\Str::limit($project['deliverables'] ?? '', 42) }}</span>
+                  <span class="project-back-cta">{{ $isNeuroDemo ? 'Try Live Demo →' : 'Open Detail →' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
 
           <div class="project-meta">
             <h3>{{ $project['title'] }}</h3>
@@ -223,6 +279,16 @@
           </div>
         </article>
       @endforeach
+    </div>
+
+    <!-- 3D Coverflow Stage Controls (visible only in 3D Stage mode) -->
+    <div id="projectsStageControls" class="projects-stage-controls hidden" aria-label="3D Stage navigation">
+      <button type="button" id="stagePrevBtn" class="stage-nav-btn" aria-label="Previous project">←</button>
+      <div class="stage-meta-center">
+        <div id="stageDots" class="stage-dots" role="tablist" aria-label="Select project slide"></div>
+        <span id="stageCounter" class="stage-counter">1 / {{ count($projects) }}</span>
+      </div>
+      <button type="button" id="stageNextBtn" class="stage-nav-btn" aria-label="Next project">→</button>
     </div>
   </div>
 </section>

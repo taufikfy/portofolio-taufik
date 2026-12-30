@@ -1,0 +1,505 @@
+/* ==========================================================================
+   OBSIDIAN SPATIAL 3D — Full Modern 3D UI Redesign
+   Combines:
+   1. Obsidian Studio 3D (Dark-first luxury tech with animated volumetric glow)
+   2. Spatial Frosted Glass (VisionOS-grade frosted glass + specular edge rims)
+   3. Architectural 3D Depth (Real 3D slab thickness, extruded shadows & grid)
+   ========================================================================== */
+
+:root[data-theme="dark"] {
+  --bg: #070907;
+  --surface-muted: rgba(20, 25, 19, 0.72);
+  --surface-border: rgba(255, 255, 255, 0.11);
+  --dark: #0c100b;
+  --dark-card: #121711;
+  --accent: #9ae024;
+  --accent-deep: #7bc210;
+  --accent-bright: #c2ff52;
+  --ink: #f5f7f2;
+  --ink-muted: #a6afa2;
+  --ink-subtle: #768072;
+}
+
+/* --------------------------------------------------------------------------
+   Global Architectural Grid + Volumetric Mesh Backdrop
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] body {
+  background-color: #070907;
+  background-image:
+    radial-gradient(ellipse 68% 42% at 50% -6%, rgba(139, 200, 32, 0.22) 0%, transparent 65%),
+    radial-gradient(ellipse 46% 36% at 88% 28%, rgba(74, 180, 96, 0.11) 0%, transparent 70%),
+    radial-gradient(ellipse 46% 36% at 10% 62%, rgba(139, 200, 32, 0.09) 0%, transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+  background-attachment: fixed;
+}
+
+/* Spatial Light Glass Edition (when user toggles Light Mode) */
+:root:not([data-theme="dark"]) body {
+  background-color: #edf0ea;
+  background-image:
+    radial-gradient(ellipse 65% 40% at 50% -4%, rgba(163, 220, 52, 0.24) 0%, transparent 65%),
+    radial-gradient(ellipse 42% 32% at 90% 34%, rgba(120, 210, 175, 0.16) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 32% at 8% 68%, rgba(163, 220, 52, 0.14) 0%, transparent 70%),
+    linear-gradient(rgba(20, 22, 19, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 22, 19, 0.032) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+}
+
+/* --------------------------------------------------------------------------
+   VisionOS Smoked Glass Floating Navbar
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] .floating-nav {
+  background: linear-gradient(180deg, rgba(30, 36, 28, 0.82) 0%, rgba(16, 20, 15, 0.86) 100%);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(163, 220, 52, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+[data-theme="dark"] .nav-pill.active {
+  background: linear-gradient(135deg, #a7ec2e 0%, #86c916 100%);
+  color: #0b0e09;
+  box-shadow:
+    0 6px 20px rgba(154, 224, 36, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* --------------------------------------------------------------------------
+   Cinematic Modern Architectural Skyline Layer (fused behind 3D floor)
+   -------------------------------------------------------------------------- */
+.hero-skyline {
+  position: absolute;
+  inset: -16px -24px 0 -24px;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("../images/hero-skyline.jpg");
+  background-position: center 74%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.14;
+  filter: invert(0.9) hue-rotate(150deg) saturate(0.75) contrast(1.06);
+  mix-blend-mode: multiply;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 30%, #000 66%, rgba(0, 0, 0, 0.85) 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 30%, #000 66%, rgba(0, 0, 0, 0.85) 88%, transparent 100%);
+  translate: var(--spatial-x, 0px) var(--spatial-y, 0px);
+  will-change: translate;
+}
+
+[data-theme="dark"] .hero-skyline {
+  opacity: 0.56;
+  filter: saturate(1.12) brightness(1.06) contrast(1.08);
+  mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 24%, #000 62%, rgba(0, 0, 0, 0.92) 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 24%, #000 62%, rgba(0, 0, 0, 0.92) 86%, transparent 100%);
+}
+
+/* --------------------------------------------------------------------------
+   Dramatic Obsidian Studio 3D Hero Stage
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] .hero {
+  background:
+    radial-gradient(ellipse 72% 62% at 50% 48%, rgba(139, 200, 32, 0.26) 0%, rgba(36, 62, 16, 0.16) 40%, rgba(7, 9, 7, 0) 74%),
+    linear-gradient(180deg, #090c08 0%, #070907 78%, #0b0f0a 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .hero-glow {
+  background: radial-gradient(
+    ellipse 52% 54% at 50% 56%,
+    rgba(163, 220, 52, 0.52) 0%,
+    rgba(119, 182, 20, 0.26) 38%,
+    rgba(42, 82, 16, 0.1) 62%,
+    rgba(7, 9, 7, 0) 84%
+  );
+  filter: blur(8px);
+}
+
+/* Metallic Gradient Display Typography in Hero */
+[data-theme="dark"] .hero-greeting {
+  background: linear-gradient(180deg, #ffffff 18%, #b9c4b4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45));
+}
+
+[data-theme="dark"] .hero-role-serif {
+  background: linear-gradient(180deg, #f4ffe0 8%, #c2ff52 55%, #8bc820 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 12px 32px rgba(139, 200, 32, 0.24));
+}
+
+[data-theme="dark"] .availability-pill {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  color: #f4f7f1;
+}
+
+[data-theme="dark"] .hero-trust-lockup {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.025) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="dark"] .hero-right-copy {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.02) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  color: #dce2d8;
+}
+
+[data-theme="dark"] .hero-cta-pill {
+  background: linear-gradient(135deg, #b8f83e 0%, #89cc16 100%);
+  color: #0b0e09;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    0 4px 0 #4d7808,
+    0 18px 38px rgba(139, 200, 32, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+[data-theme="dark"] .hero-cta-pill:hover {
+  background: linear-gradient(135deg, #caff64 0%, #98df1e 100%);
+  box-shadow:
+    0 5px 0 #4d7808,
+    0 22px 44px rgba(163, 220, 52, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+[data-theme="dark"] .hero-cta-pill:active {
+  transform: translateY(2px) scale(0.985);
+  box-shadow:
+    0 1px 0 #4d7808,
+    0 10px 20px rgba(139, 200, 32, 0.3);
+}
+
+[data-theme="dark"] .hero-logo-strip {
+  background: linear-gradient(180deg, rgba(16, 20, 15, 0.76) 0%, rgba(10, 13, 9, 0.9) 100%);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .hero-logo-item {
+  color: #b7bfb3;
+}
+
+/* --------------------------------------------------------------------------
+   Architectural 3D Frosted Glass Slabs (Real Extruded Depth!)
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] .about-metric-card,
+[data-theme="dark"] .expertise-card,
+[data-theme="dark"] .testimonial-card,
+[data-theme="dark"] .github-contrib-panel,
+[data-theme="dark"] .faq-item {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.02) 100%);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 5px 0 -1px rgba(16, 21, 15, 0.95),
+    0 6px 0 -1px rgba(255, 255, 255, 0.08),
+    0 24px 48px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+[data-theme="dark"] .about-metric-card:hover,
+[data-theme="dark"] .expertise-card:hover,
+[data-theme="dark"] .testimonial-card:hover {
+  background: linear-gradient(155deg, rgba(163, 220, 52, 0.11) 0%, rgba(24, 30, 22, 0.88) 100%);
+  border-color: rgba(194, 255, 82, 0.48);
+  box-shadow:
+    0 7px 0 -1px rgba(22, 34, 14, 0.95),
+    0 8px 0 -1px rgba(163, 220, 52, 0.35),
+    0 28px 56px rgba(0, 0, 0, 0.65),
+    0 0 28px rgba(139, 200, 32, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Signature Glowing 3D Accent Card in About Bento */
+[data-theme="dark"] .about-metric-card.is-accent {
+  background:
+    radial-gradient(circle at 86% 14%, rgba(163, 220, 52, 0.34) 0%, transparent 58%),
+    linear-gradient(155deg, rgba(32, 46, 22, 0.92) 0%, rgba(13, 18, 11, 0.96) 100%);
+  border-color: rgba(163, 220, 52, 0.38);
+  box-shadow:
+    0 6px 0 -1px rgba(26, 44, 12, 0.96),
+    0 7px 0 -1px rgba(163, 220, 52, 0.38),
+    0 26px 52px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(214, 255, 130, 0.32);
+}
+
+[data-theme="dark"] .about-metric-value {
+  background: linear-gradient(180deg, #ffffff 15%, #c5d1bf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Light Mode Spatial 3D Slab Depth (equally distinct when toggled) */
+:root:not([data-theme="dark"]) .about-metric-card:not(.is-accent),
+:root:not([data-theme="dark"]) .expertise-card,
+:root:not([data-theme="dark"]) .testimonial-card,
+:root:not([data-theme="dark"]) .github-contrib-panel,
+:root:not([data-theme="dark"]) .faq-item {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(246, 248, 244, 0.7) 100%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 5px 0 -1px rgba(208, 214, 204, 0.9),
+    0 20px 42px rgba(20, 22, 19, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+/* Glowing 3D Orb Icons in Technical Skills */
+[data-theme="dark"] .expertise-icon {
+  background: linear-gradient(145deg, #c2ff52 0%, #76b811 100%);
+  color: #0b0e09;
+  box-shadow:
+    0 4px 0 rgba(48, 78, 6, 0.95),
+    0 12px 26px rgba(154, 224, 36, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* 3D Illuminated Keycap Tiles in Tech Stack Marquee */
+[data-theme="dark"] .tech-stack-tile {
+  border-radius: 20px;
+  box-shadow:
+    0 5px 0 -1px rgba(12, 15, 11, 0.95),
+    0 14px 28px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="dark"] .tech-stack-item:hover .tech-stack-tile {
+  transform: translateY(-9px) rotateX(14deg) scale(1.08);
+  border-color: rgba(194, 255, 82, 0.65);
+  box-shadow:
+    0 8px 0 -1px rgba(28, 46, 12, 0.96),
+    0 20px 36px rgba(0, 0, 0, 0.6),
+    0 0 24px rgba(154, 224, 36, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   Sculpted Obsidian Projects Band & 3D Project Cards
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] .projects-band {
+  background:
+    radial-gradient(ellipse 68% 40% at 50% 0%, rgba(154, 224, 36, 0.22) 0%, rgba(12, 16, 11, 0) 68%),
+    linear-gradient(180deg, #0d120c 0%, #090c08 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 34px 80px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+[data-theme="dark"] .projects-headline {
+  background: linear-gradient(180deg, #ffffff 20%, #b7c2b2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="dark"] .projects-headline .serif-italic {
+  background: linear-gradient(180deg, #efffc8 10%, #a5eb2c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="dark"] .project-face-front .project-thumb {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 6px 0 -1px rgba(10, 14, 9, 0.96),
+    0 20px 42px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .project-card:hover .project-face-front .project-thumb {
+  border-color: rgba(194, 255, 82, 0.5);
+  box-shadow:
+    0 8px 0 -1px rgba(24, 40, 12, 0.96),
+    0 28px 54px rgba(0, 0, 0, 0.68),
+    0 0 26px rgba(154, 224, 36, 0.18);
+}
+
+/* --------------------------------------------------------------------------
+   Section Titles & Eyebrows
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] .section-title {
+  background: linear-gradient(180deg, #ffffff 22%, #c3cdc0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="dark"] .section-title .serif-italic {
+  background: linear-gradient(180deg, #efffc8 10%, #a5eb2c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   Footer CTA Monolith & Floating Ask Taufik Orb
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] .footer-band {
+  background: linear-gradient(180deg, #0b0e0a 0%, #060806 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .cta-banner {
+  background:
+    radial-gradient(ellipse 64% 68% at 50% 100%, rgba(154, 224, 36, 0.32) 0%, rgba(14, 19, 12, 0) 70%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.07) 0%, rgba(15, 20, 14, 0.94) 100%);
+  border: 1px solid rgba(163, 220, 52, 0.28);
+  box-shadow:
+    0 7px 0 -1px rgba(18, 28, 12, 0.95),
+    0 34px 72px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+[data-theme="dark"] .ask-fab {
+  background: linear-gradient(145deg, #b8f83e 0%, #7ec212 100%);
+  color: #0b0e09;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 4px 0 #426907,
+    0 16px 34px rgba(154, 224, 36, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+[data-theme="dark"] .ask-fab:hover {
+  background: linear-gradient(145deg, #cbff68 0%, #8ed71a 100%);
+}
+
+[data-theme="dark"] .ask-fab-dot {
+  background: #ffffff;
+  border-color: #7ec212;
+}
+
+/* --------------------------------------------------------------------------
+   Animated Neon Light Border Beam (works in BOTH Light Mode & Dark Mode!)
+   Runs smoothly around:
+   - The currently displayed center card in 3D Stage mode (front & flipped back)
+   - Any hovered Project card in Grid mode
+   - Live AI Demo cards, Accent Bento, Footer CTA, and active Navbar
+   -------------------------------------------------------------------------- */
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes borderBeamOrbit {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+.projects-grid.is-stage-3d .project-card.is-stage-center .project-face-front .project-thumb::before,
+.projects-grid.is-stage-3d .project-card.is-stage-center.is-flipped .project-face-back::before,
+.projects-grid:not(.is-stage-3d) .project-card:hover .project-face-front .project-thumb::before,
+.projects-grid:not(.is-stage-3d) .project-card:focus-visible .project-face-front .project-thumb::before,
+.projects-grid:not(.is-stage-3d) .project-card.is-highlighted .project-face-front .project-thumb::before,
+.projects-grid:not(.is-stage-3d) .project-card.is-flipped .project-face-back::before,
+.about-metric-card.is-accent::before,
+.cta-banner::before,
+[data-theme="dark"] .floating-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  z-index: 7;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg,
+    transparent 215deg,
+    rgba(139, 200, 32, 0.45) 265deg,
+    #b8ff3c 310deg,
+    #ffffff 332deg,
+    rgba(139, 200, 32, 0.35) 352deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: borderBeamOrbit 3.6s linear infinite;
+}
+
+/* Soft outer neon halo on the currently displayed center card in 3D Stage */
+.projects-grid.is-stage-3d .project-card.is-stage-center .project-face-front .project-thumb {
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.58),
+    0 0 26px rgba(163, 220, 52, 0.28),
+    0 0 0 1px rgba(184, 255, 60, 0.28);
+}
+
+.projects-grid.is-stage-3d .project-card.is-stage-center.is-flipped .project-face-back {
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.58),
+    0 0 26px rgba(163, 220, 52, 0.28);
+}
+
+[data-theme="dark"] .floating-nav {
+  position: relative;
+}
+
+[data-theme="dark"] .floating-nav::before {
+  padding: 1.25px;
+  opacity: 0.72;
+  animation-duration: 8.5s;
+}
+
+.cta-banner::before {
+  padding: 2px;
+  animation-duration: 5.5s;
+}
+
+.about-metric-card.is-accent::before {
+  animation-duration: 5.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projects-grid.is-stage-3d .project-card.is-stage-center .project-face-front .project-thumb::before,
+  .projects-grid.is-stage-3d .project-card.is-stage-center.is-flipped .project-face-back::before,
+  .projects-grid:not(.is-stage-3d) .project-card:hover .project-face-front .project-thumb::before,
+  .projects-grid:not(.is-stage-3d) .project-card:focus-visible .project-face-front .project-thumb::before,
+  .projects-grid:not(.is-stage-3d) .project-card.is-highlighted .project-face-front .project-thumb::before,
+  .projects-grid:not(.is-stage-3d) .project-card.is-flipped .project-face-back::before,
+  .about-metric-card.is-accent::before,
+  .cta-banner::before,
+  [data-theme="dark"] .floating-nav::before {
+    animation: none !important;
+  }
+}

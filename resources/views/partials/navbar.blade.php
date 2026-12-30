@@ -1,3 +1,8 @@
+<!-- Top Scroll Progress Line -->
+<div class="scroll-progress-track" aria-hidden="true">
+  <div id="scrollProgressBar" class="scroll-progress-bar"></div>
+</div>
+
 <!-- Floating Pill Navigation -->
 <header class="nav-wrapper">
   <nav class="floating-nav" aria-label="Primary Navigation">
@@ -23,6 +28,22 @@
       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <circle cx="7.25" cy="7.25" r="4.5" stroke="currentColor" stroke-width="1.5"/>
         <path d="M10.7 10.7L13.75 13.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <button
+      type="button"
+      id="themeToggleBtn"
+      class="nav-theme-btn"
+      aria-label="Toggle dark mode"
+      aria-pressed="false"
+      title="Switch Light / Dark Mode"
+    >
+      <svg class="theme-icon-moon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M13.2 9.9A5.4 5.4 0 0 1 6.1 2.8a5.5 5.5 0 1 0 7.1 7.1Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+      </svg>
+      <svg class="theme-icon-sun" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.45"/>
+        <path d="M8 2V3.3M8 12.7V14M2 8H3.3M12.7 8H14M3.8 3.8L4.7 4.7M11.3 11.3L12.2 12.2M12.2 3.8L11.3 4.7M4.7 11.3L3.8 12.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
       </svg>
     </button>
   </nav>

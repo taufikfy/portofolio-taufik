@@ -97,6 +97,9 @@
 
   const root = document.getElementById("gradcamDemo");
   const modalCard = document.querySelector("#projectModal .modal-card");
+  const viewportEl = document.getElementById("gradcamViewport");
+  const stackStageEl = document.getElementById("gradcamStackStage");
+  const toggle3dBtn = document.getElementById("gradcam3dToggleBtn");
   const sampleTabsEl = document.getElementById("gradcamSampleTabs");
   const baseImg = document.getElementById("gradcamBaseImg");
   const heatmapImg = document.getElementById("gradcamHeatmapImg");
@@ -676,9 +679,52 @@
     applyOpacity(lastNonZeroOpacity > 0 ? lastNonZeroOpacity : DEFAULT_OPACITY);
   });
 
+  let is3dMode = false;
+
+  const set3dMode = (enabled) => {
+    is3dMode = Boolean(enabled);
+    viewportEl?.classList.toggle("is-3d", is3dMode);
+    if (toggle3dBtn) {
+      toggle3dBtn.classList.toggle("is-active", is3dMode);
+      toggle3dBtn.setAttribute("aria-pressed", is3dMode ? "true" : "false");
+      toggle3dBtn.textContent = is3dMode ? "2D Flat" : "3D Stack";
+    }
+    if (stackStageEl) {
+      stackStageEl.style.setProperty("--iso-rx", "52deg");
+      stackStageEl.style.setProperty("--iso-rz", "-26deg");
+    }
+  };
+
+  toggle3dBtn?.addEventListener("click", () => {
+    set3dMode(!is3dMode);
+  });
+
+  viewportEl?.addEventListener(
+    "pointermove",
+    (e) => {
+      if (!is3dMode || !stackStageEl) return;
+      const rect = viewportEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      const rx = (52 - ny * 22).toFixed(1);
+      const rz = (-26 + nx * 30).toFixed(1);
+      stackStageEl.style.setProperty("--iso-rx", `${rx}deg`);
+      stackStageEl.style.setProperty("--iso-rz", `${rz}deg`);
+    },
+    { passive: true }
+  );
+
+  viewportEl?.addEventListener("pointerleave", () => {
+    if (!is3dMode || !stackStageEl) return;
+    stackStageEl.style.setProperty("--iso-rx", "52deg");
+    stackStageEl.style.setProperty("--iso-rz", "-26deg");
+  });
+
   resetBtn?.addEventListener("click", () => {
     lastNonZeroOpacity = DEFAULT_OPACITY;
     applyOpacity(DEFAULT_OPACITY);
+    set3dMode(false);
   });
 
   uploadBtn?.addEventListener("click", () => {
@@ -702,6 +748,7 @@
     hide() {
       root.classList.add("hidden");
       modalCard?.classList.remove("is-wide");
+      set3dMode(false);
     },
     selectSample,
     setOpacity: applyOpacity,

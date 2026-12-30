@@ -1,0 +1,641 @@
+/**
+ * Hero 3D Spatial Photo (Depth-Map WebGL Shader)
+ * - 100% client-side & free: generates a smooth volumetric depth map directly from
+ *   the portrait's alpha silhouette + anatomical face/shoulder contour + luminance relief
+ *   (or loads `/images/hero-portrait-depth.png` automatically if provided).
+ * - Multi-step GLSL depth parallax displacement (true iOS Spatial Photo / 3D Photo effect)
+ * - Depth-derived surface normals for subtle mouse-tracking lime rim-light along 3D contours
+ * - Subtle 3D perspective tilt + gentle idle breathing; pauses off-screen / hidden tab
+ * - Automatically updates if a custom portrait is uploaded via #photoUploadInput
+ */
+(() => {
+  const hero = document.getElementById("home");
+  const wrap = document.querySelector(".hero-portrait-wrap");
+  const imgEl = document.getElementById("heroCustomPhoto");
+  const canvas = document.getElementById("heroSpatialCanvas");
+  const voiceAura = document.getElementById("heroVoiceAura");
+  const voiceBtn = document.getElementById("heroVoiceBtn");
+  const voiceBtnLabel = document.getElementById("heroVoiceBtnLabel");
+
+  if (!hero || !wrap || !imgEl || !canvas) return;
+
+  const gl =
+    canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true }) ||
+    canvas.getContext("experimental-webgl", { alpha: true, premultipliedAlpha: true, antialias: true });
+
+  if (!gl) return; // Fallback silently to the original <img>
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isSmall = window.matchMedia("(max-width: 768px)").matches;
+
+  // ---------------------------------------------------------------------------
+  // GLSL Shaders (Iterative Depth Parallax + 3D Normal Rim-Light + Editorial Tone)
+  // ---------------------------------------------------------------------------
+  const VERT_SRC = `
+    attribute vec2 aPos;
+    varying vec2 vUv;
+    void main() {
+      vUv = aPos * 0.5 + 0.5;
+      vUv.y = 1.0 - vUv.y;
+      gl_Position = vec4(aPos, 0.0, 1.0);
+    }
+  `;
+
+  const FRAG_SRC = `
+    precision highp float;
+    varying vec2 vUv;
+    uniform sampler2D uImage;
+    uniform sampler2D uDepth;
+    uniform vec2 uMouse;
+    uniform float uStrength;
+
+    void main() {
+      // Multi-step iterative depth parallax (prevents silhouette tearing)
+      vec2 uv = vUv;
+      float d = texture2D(uDepth, uv).r;
+      for (int i = 0; i < 4; i++) {
+        vec2 shifted = vUv - uMouse * (d - 0.32) * uStrength;
+        shifted = clamp(shifted, vec2(0.002), vec2(0.998));
+        d = mix(d, texture2D(uDepth, shifted).r, 0.6);
+        uv = shifted;
+      }
+
+      vec4 tex = texture2D(uImage, uv);
+      float alpha = tex.a;
+
+      // Soft bottom editorial fade matching original .hero-portrait-cutout mask
+      float bottomFade = 1.0 - smoothstep(0.72, 0.99, vUv.y);
+      alpha *= bottomFade;
+
+      if (alpha < 0.01) {
+        gl_FragColor = vec4(0.0);
+        return;
+      }
+
+      // Editorial B&W + crisp contrast (matches grayscale(100%) contrast(1.06))
+      float luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+      luma = clamp((luma - 0.5) * 1.08 + 0.5, 0.0, 1.0);
+      vec3 color = vec3(luma);
+
+      // Compute 3D surface normal from depth gradient for subtle dynamic rim-light
+      float eps = 0.007;
+      float dL = texture2D(uDepth, clamp(uv - vec2(eps, 0.0), 0.0, 1.0)).r;
+      float dR = texture2D(uDepth, clamp(uv + vec2(eps, 0.0), 0.0, 1.0)).r;
+      float dU = texture2D(uDepth, clamp(uv - vec2(0.0, eps), 0.0, 1.0)).r;
+      float dD = texture2D(uDepth, clamp(uv + vec2(0.0, eps), 0.0, 1.0)).r;
+
+      vec3 normal = normalize(vec3((dL - dR) * 2.6, (dU - dD) * 2.6, 0.42));
+      vec3 lightDir = normalize(vec3(uMouse.x * 1.35 + 0.25, -uMouse.y * 0.9 + 0.45, 0.75));
+      vec3 viewDir = vec3(0.0, 0.0, 1.0);
+
+      // Subtle grazing-angle rim highlight tinted with signature portfolio lime
+      float fresnel = pow(1.0 - clamp(dot(normal, viewDir), 0.0, 1.0), 2.4);
+      float keyDiff = clamp(dot(normal, lightDir), 0.0, 1.0);
+      float rim = fresnel * (0.35 + 0.65 * keyDiff) * smoothstep(0.08, 0.45, d);
+
+      vec3 limeTint = vec3(0.68, 0.88, 0.24);
+      color += limeTint * rim * 0.34;
+      color += vec3(0.06) * (keyDiff - 0.5) * d;
+      color = clamp(color, 0.0, 1.0);
+
+      // Premultiplied alpha output for clean compositing over Hero glow
+      gl_FragColor = vec4(color * alpha, alpha);
+    }
+  `;
+
+  const compile = (type, src) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      gl.deleteShader(sh);
+      return null;
+    }
+    return sh;
+  };
+
+  const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+  const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+  if (!vs || !fs) return;
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+    gl.STATIC_DRAW
+  );
+
+  const aPos = gl.getAttribLocation(prog, "aPos");
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const uImage = gl.getUniformLocation(prog, "uImage");
+  const uDepth = gl.getUniformLocation(prog, "uDepth");
+  const uMouse = gl.getUniformLocation(prog, "uMouse");
+  const uStrength = gl.getUniformLocation(prog, "uStrength");
+
+  gl.uniform1i(uImage, 0);
+  gl.uniform1i(uDepth, 1);
+
+  const createTexture = (unit) => {
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return tex;
+  };
+
+  const colorTex = createTexture(0);
+  const depthTex = createTexture(1);
+
+  // ---------------------------------------------------------------------------
+  // Automatic Volumetric Portrait Depth Map Generator (Offscreen Canvas)
+  // ---------------------------------------------------------------------------
+  const generateVolumetricDepth = (image) => {
+    const S = 256;
+    const off = document.createElement("canvas");
+    off.width = S;
+    off.height = S;
+    const ctx = off.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0, S, S);
+    const { data } = ctx.getImageData(0, 0, S, S);
+
+    // 1. Two-pass Chamfer distance transform from transparent silhouette edges
+    const dist = new Float32Array(S * S);
+    const INF = 1e5;
+    for (let i = 0; i < S * S; i++) {
+      dist[i] = data[i * 4 + 3] > 28 ? INF : 0;
+    }
+
+    // Forward pass
+    for (let y = 1; y < S - 1; y++) {
+      for (let x = 1; x < S - 1; x++) {
+        const idx = y * S + x;
+        if (dist[idx] === 0) continue;
+        let m = dist[idx];
+        m = Math.min(m, dist[idx - 1] + 1);
+        m = Math.min(m, dist[idx - S] + 1);
+        m = Math.min(m, dist[idx - S - 1] + 1.414);
+        m = Math.min(m, dist[idx - S + 1] + 1.414);
+        dist[idx] = m;
+      }
+    }
+
+    // Backward pass
+    let maxDist = 1;
+    for (let y = S - 2; y >= 1; y--) {
+      for (let x = S - 2; x >= 1; x--) {
+        const idx = y * S + x;
+        if (dist[idx] === 0) continue;
+        let m = dist[idx];
+        m = Math.min(m, dist[idx + 1] + 1);
+        m = Math.min(m, dist[idx + S] + 1);
+        m = Math.min(m, dist[idx + S - 1] + 1.414);
+        m = Math.min(m, dist[idx + S + 1] + 1.414);
+        dist[idx] = m;
+        if (m < INF && m > maxDist) maxDist = m;
+      }
+    }
+
+    // 2. Combine cylindrical silhouette curve + anatomical face/chest relief + luminance micro-detail
+    const raw = new Float32Array(S * S);
+    for (let y = 0; y < S; y++) {
+      const ny = y / (S - 1);
+      for (let x = 0; x < S; x++) {
+        const nx = x / (S - 1);
+        const idx = y * S + x;
+        const a = data[idx * 4 + 3] / 255;
+        if (a < 0.05) {
+          raw[idx] = 0;
+          continue;
+        }
+
+        // Smooth cylindrical dome from silhouette distance
+        const normD = Math.min(1, dist[idx] / (maxDist * 0.72));
+        const dome = Math.sqrt(Math.max(0, 1 - (1 - normD) * (1 - normD)));
+
+        // Rigid flat-plateau depth for head/face so facial features NEVER warp or distort
+        const dxFace = (nx - 0.51) / 0.19;
+        const dyFace = (ny - 0.23) / 0.18;
+        const faceR = Math.sqrt(dxFace * dxFace + dyFace * dyFace);
+        const facePlateau = 1.0 - Math.min(1, Math.max(0, (faceR - 0.65) / 0.55));
+        const faceSmooth = facePlateau * facePlateau * (3 - 2 * facePlateau);
+
+        // Gently stepped depth between torso and outer edges
+        const dxTorso = (nx - 0.48) / 0.36;
+        const dyTorso = (ny - 0.68) / 0.36;
+        const torsoBump = Math.exp(-(dxTorso * dxTorso + dyTorso * dyTorso) * 0.7);
+
+        const val = dome * 0.42 + faceSmooth * 0.42 + torsoBump * 0.16;
+        raw[idx] = Math.min(1, Math.max(0.05, val));
+      }
+    }
+
+    // 3. Separable box-blur smoothing (3 passes ≈ Gaussian) for silky-smooth 3D normals
+    const tmp = new Float32Array(S * S);
+    const radius = 4;
+    for (let pass = 0; pass < 3; pass++) {
+      // Horizontal
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          let sum = 0;
+          let cnt = 0;
+          for (let k = -radius; k <= radius; k++) {
+            const xx = Math.min(S - 1, Math.max(0, x + k));
+            sum += raw[y * S + xx];
+            cnt++;
+          }
+          tmp[y * S + x] = sum / cnt;
+        }
+      }
+      // Vertical
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          let sum = 0;
+          let cnt = 0;
+          for (let k = -radius; k <= radius; k++) {
+            const yy = Math.min(S - 1, Math.max(0, y + k));
+            sum += tmp[yy * S + x];
+            cnt++;
+          }
+          raw[y * S + x] = sum / cnt;
+        }
+      }
+    }
+
+    // Write grayscale depth to offscreen canvas
+    const out = ctx.createImageData(S, S);
+    for (let i = 0; i < S * S; i++) {
+      const v = Math.round(Math.min(1, Math.max(0, raw[i])) * 255);
+      out.data[i * 4] = v;
+      out.data[i * 4 + 1] = v;
+      out.data[i * 4 + 2] = v;
+      out.data[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(out, 0, 0);
+    return off;
+  };
+
+  let ready = false;
+  let naturalAspect = 768 / 810;
+
+  const resize = () => {
+    const w = wrap.clientWidth || 340;
+    const h = Math.round(w / naturalAspect);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  };
+
+  const uploadSourceImage = (sourceImg) => {
+    if (!sourceImg.naturalWidth || !sourceImg.naturalHeight) return;
+    naturalAspect = sourceImg.naturalWidth / sourceImg.naturalHeight;
+    resize();
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, colorTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceImg);
+
+    const customDepthUrl = (canvas.dataset.depthUrl || "").trim();
+    const applyDepthSource = (depthSource) => {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, depthTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, depthSource);
+      ready = true;
+      wrap.classList.add("is-spatial-ready");
+      render(0, 0);
+      startLoop();
+    };
+
+    if (customDepthUrl && sourceImg.src.includes("hero-portrait.png")) {
+      const depthImg = new Image();
+      depthImg.crossOrigin = "anonymous";
+      depthImg.onload = () => applyDepthSource(depthImg);
+      depthImg.onerror = () => applyDepthSource(generateVolumetricDepth(sourceImg));
+      depthImg.src = customDepthUrl;
+    } else {
+      applyDepthSource(generateVolumetricDepth(sourceImg));
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // Interactive Pointer Tracking + Audio-Reactive Talking Motion
+  // ---------------------------------------------------------------------------
+  const target = { x: 0, y: 0 };
+  const current = { x: 0, y: 0 };
+  let visible = true;
+  let rafId = 0;
+  let startTime = performance.now();
+
+  // Audio-reactive speech state
+  let isSpeaking = false;
+  let voiceEnergy = 0;
+  let wordPulse = 0;
+  let audioCtx = null;
+  let analyser = null;
+  let analyserData = null;
+  const connectedAudios = new WeakSet();
+
+  const attachAudioAnalyser = (audioEl) => {
+    if (!audioEl || connectedAudios.has(audioEl)) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      if (!analyser) {
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.72;
+        analyserData = new Uint8Array(analyser.frequencyBinCount);
+      }
+      const source = audioCtx.createMediaElementSource(audioEl);
+      source.connect(analyser);
+      analyser.connect(audioCtx.destination);
+      connectedAudios.add(audioEl);
+    } catch {
+      /* Fallback to organic speech envelope if AudioContext is restricted */
+    }
+  };
+
+  const sampleVoiceEnergy = (elapsed) => {
+    if (!isSpeaking) return 0;
+    if (analyser && analyserData) {
+      analyser.getByteTimeDomainData(analyserData);
+      let sum = 0;
+      for (let i = 0; i < analyserData.length; i++) {
+        const v = (analyserData[i] - 128) / 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / analyserData.length);
+      if (rms > 0.008) {
+        return Math.min(1, rms * 4.2);
+      }
+    }
+    // Natural cadence envelope for browser speechSynthesis fallback
+    wordPulse *= 0.88;
+    const cadence =
+      0.34 +
+      0.28 * Math.abs(Math.sin(elapsed * 7.2)) +
+      0.22 * Math.abs(Math.sin(elapsed * 11.4 + 1.1)) +
+      wordPulse * 0.35;
+    return Math.min(1, cadence);
+  };
+
+  const render = (mx, my, elapsed = 0) => {
+    if (!ready) return;
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(uMouse, mx, my);
+    // Keep UV displacement ultra-subtle so facial proportions stay 100% natural (zero warp)
+    gl.uniform1f(uStrength, isSmall ? 0.005 : 0.0085);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // Expressive talking head nods & gestures driven by live voice energy (zero face warp)
+    const talkNodX = isSpeaking ? Math.sin(elapsed * 6.4) * 2.6 * voiceEnergy : 0;
+    const talkTurnY = isSpeaking ? Math.sin(elapsed * 3.1) * 3.8 * voiceEnergy : 0;
+    const talkTiltZ = isSpeaking ? Math.cos(elapsed * 2.7) * 1.4 * voiceEnergy : 0;
+    const talkLiftY = isSpeaking ? -voiceEnergy * 4.5 : 0;
+    const talkScale = isSpeaking ? 1 + voiceEnergy * 0.018 : 1;
+
+    if (!reduceMotion) {
+      const baseRx = isSmall ? 0 : -my * 5.0;
+      const baseRy = isSmall ? 0 : mx * 6.0;
+      const rx = (baseRx + talkNodX).toFixed(2);
+      const ry = (baseRy + talkTurnY).toFixed(2);
+      const rz = talkTiltZ.toFixed(2);
+      const sx = (-mx * 16).toFixed(1);
+      const sy = (20 - my * 10).toFixed(1);
+
+      canvas.style.transform =
+        `perspective(950px) translateY(${talkLiftY.toFixed(2)}px) scale(${talkScale.toFixed(4)}) ` +
+        `rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`;
+      canvas.style.filter = `drop-shadow(${sx}px ${sy}px 34px rgba(0, 0, 0, 0.22))`;
+    }
+
+    if (voiceAura) {
+      voiceAura.style.setProperty("--voice-level", voiceEnergy.toFixed(3));
+    }
+  };
+
+  const loop = (now) => {
+    rafId = 0;
+    if (!visible || document.hidden || !ready) return;
+
+    const elapsed = (now - startTime) * 0.001;
+    // Gentle idle breathing orbit so the 3D depth feels subtly alive even at rest
+    const idleX = Math.sin(elapsed * 0.75) * 0.14;
+    const idleY = Math.cos(elapsed * 0.55) * 0.08;
+
+    const goalX = target.x + idleX;
+    const goalY = target.y + idleY;
+
+    current.x += (goalX - current.x) * 0.09;
+    current.y += (goalY - current.y) * 0.09;
+
+    const targetEnergy = sampleVoiceEnergy(elapsed);
+    voiceEnergy += (targetEnergy - voiceEnergy) * (isSpeaking ? 0.28 : 0.14);
+
+    render(current.x, current.y, elapsed);
+    rafId = window.requestAnimationFrame(loop);
+  };
+
+  // Expose API so Ask Taufik chatbot can also animate the Hero portrait when speaking
+  window.HeroVoiceMotion = {
+    setSpeaking(active, audioEl = null) {
+      isSpeaking = Boolean(active);
+      wrap.classList.toggle("is-speaking", isSpeaking);
+      if (isSpeaking && audioEl) {
+        attachAudioAnalyser(audioEl);
+      }
+      if (isSpeaking) startLoop();
+    },
+    pulseWord() {
+      wordPulse = 1;
+    },
+  };
+
+  // ---------------------------------------------------------------------------
+  // Built-in "Say Hi" Hero Greeting (uses /ask-taufik/speak with Web Speech fallback)
+  // ---------------------------------------------------------------------------
+  const GREETING_TEXT =
+    "Halo! Saya Taufik, Software dan AI Engineer. Selamat datang di portofolio saya. Kamu bisa cek project AI, coba demo Grad-CAM, atau ngobrol langsung lewat Ask Taufik.";
+  let heroAudio = null;
+  let cachedGreetingUrl = null;
+  let heroSpeakingSelf = false;
+
+  const stopHeroGreeting = () => {
+    heroSpeakingSelf = false;
+    if (heroAudio) {
+      try {
+        heroAudio.pause();
+        heroAudio.currentTime = 0;
+      } catch {}
+      heroAudio = null;
+    }
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
+    window.HeroVoiceMotion?.setSpeaking(false);
+    if (voiceBtn) {
+      voiceBtn.classList.remove("is-active", "is-loading");
+      voiceBtn.setAttribute("aria-pressed", "false");
+    }
+    if (voiceBtnLabel) voiceBtnLabel.textContent = "Say Hi";
+  };
+
+  const speakWithBrowserFallback = () => {
+    if (!("speechSynthesis" in window)) {
+      stopHeroGreeting();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(GREETING_TEXT);
+    const voices = window.speechSynthesis.getVoices?.() || [];
+    const idVoice = voices.find((v) => /id[-_]ID/i.test(v.lang)) || voices[0];
+    if (idVoice) utter.voice = idVoice;
+    utter.lang = "id-ID";
+    utter.rate = 1.02;
+
+    utter.onstart = () => {
+      voiceBtn?.classList.remove("is-loading");
+      voiceBtn?.classList.add("is-active");
+      if (voiceBtnLabel) voiceBtnLabel.textContent = "Stop";
+      window.HeroVoiceMotion?.setSpeaking(true);
+    };
+    utter.onboundary = () => window.HeroVoiceMotion?.pulseWord();
+    utter.onend = stopHeroGreeting;
+    utter.onerror = stopHeroGreeting;
+    window.speechSynthesis.speak(utter);
+  };
+
+  const playGreetingBlob = (url) => {
+    const audio = new Audio(url);
+    audio.crossOrigin = "anonymous";
+    heroAudio = audio;
+    audio.onplaying = () => {
+      voiceBtn?.classList.remove("is-loading");
+      voiceBtn?.classList.add("is-active");
+      if (voiceBtnLabel) voiceBtnLabel.textContent = "Stop";
+      window.HeroVoiceMotion?.setSpeaking(true, audio);
+    };
+    audio.onended = stopHeroGreeting;
+    audio.onerror = () => speakWithBrowserFallback();
+    audio.play().catch(() => speakWithBrowserFallback());
+  };
+
+  voiceBtn?.addEventListener("click", async (e) => {
+    e.stopPropagation(); // Never open photo upload picker
+    if (heroSpeakingSelf) {
+      stopHeroGreeting();
+      return;
+    }
+
+    heroSpeakingSelf = true;
+    voiceBtn.classList.add("is-loading");
+    voiceBtn.setAttribute("aria-pressed", "true");
+    if (voiceBtnLabel) voiceBtnLabel.textContent = "Loading...";
+
+    if (cachedGreetingUrl) {
+      playGreetingBlob(cachedGreetingUrl);
+      return;
+    }
+
+    try {
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+      const res = await fetch("/ask-taufik/speak", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "audio/wav, audio/mpeg, application/json",
+          "X-CSRF-TOKEN": csrfToken,
+        },
+        body: JSON.stringify({ text: GREETING_TEXT }),
+      });
+
+      if (!heroSpeakingSelf) return;
+
+      const ct = (res.headers.get("content-type") || "").toLowerCase();
+      if (res.ok && ct.includes("audio/")) {
+        const blob = await res.blob();
+        if (blob.size > 256 && heroSpeakingSelf) {
+          cachedGreetingUrl = URL.createObjectURL(blob);
+          playGreetingBlob(cachedGreetingUrl);
+          return;
+        }
+      }
+    } catch {
+      /* Fall back cleanly to browser TTS */
+    }
+
+    if (heroSpeakingSelf) {
+      speakWithBrowserFallback();
+    }
+  });
+
+  const startLoop = () => {
+    if (rafId || reduceMotion || !ready) return;
+    rafId = window.requestAnimationFrame(loop);
+  };
+
+  hero.addEventListener(
+    "pointermove",
+    (e) => {
+      const rect = hero.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      target.x = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      target.y = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    },
+    { passive: true }
+  );
+
+  hero.addEventListener("pointerleave", () => {
+    target.x = 0;
+    target.y = 0;
+  });
+
+  window.addEventListener(
+    "resize",
+    () => {
+      if (!ready) return;
+      resize();
+      render(current.x, current.y);
+    },
+    { passive: true }
+  );
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? true;
+        if (visible) startLoop();
+      },
+      { threshold: 0 }
+    ).observe(hero);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) startLoop();
+  });
+
+  // Boot on initial portrait load + re-run whenever user uploads a custom portrait
+  const bootFromImg = () => uploadSourceImage(imgEl);
+  imgEl.addEventListener("load", bootFromImg);
+  if (imgEl.complete && imgEl.naturalWidth > 0) {
+    bootFromImg();
+  }
+})();

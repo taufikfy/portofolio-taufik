@@ -4,9 +4,21 @@
     <button type="button" class="modal-close" id="closeProjectModal" aria-label="Close modal">✕</button>
     <span id="modalCategory" class="modal-eyebrow"></span>
     <h3 id="modalTitle"></h3>
-    <p id="modalSummary" class="modal-summary"></p>
-    <div class="modal-metrics" id="modalMetrics"></div>
-    @include('partials.gradcam-demo')
+
+    <div class="modal-tabs" role="tablist" aria-label="Project detail views">
+      <button type="button" class="modal-tab is-active" role="tab" aria-selected="true" data-modal-tab="overview">Overview</button>
+      <button type="button" class="modal-tab" role="tab" aria-selected="false" data-modal-tab="architecture">Architecture</button>
+    </div>
+
+    <div id="modalOverviewPanel">
+      <p id="modalSummary" class="modal-summary"></p>
+      <div class="modal-metrics" id="modalMetrics"></div>
+      @include('partials.gradcam-demo')
+      @include('partials.bertopic-demo')
+    </div>
+
+    @include('partials.project-architecture')
+
     <div class="modal-footer-row">
       <span id="modalDeliverables" class="modal-deliverables"></span>
       <div class="modal-actions">

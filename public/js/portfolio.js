@@ -144,14 +144,24 @@
       }
     }
 
-    const isNeuroVision =
-      item.slug === "neurovision" ||
-      String(item.title || "").toLowerCase().includes("neurovision");
+    const slugLower = String(item.slug || "").toLowerCase();
+    const titleLower = String(item.title || "").toLowerCase();
+    const isNeuroVision = slugLower === "neurovision" || titleLower.includes("neurovision");
+    const isBertopic = slugLower === "bertopic" || titleLower.includes("bertopic");
+
     if (isNeuroVision) {
       window.GradCamDemo?.show();
     } else {
       window.GradCamDemo?.hide();
     }
+
+    if (isBertopic) {
+      window.BertopicDemo?.show();
+    } else {
+      window.BertopicDemo?.hide();
+    }
+
+    window.ProjectArchitecture?.load(item);
 
     // Lightweight fire-and-forget project click analytics
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
@@ -186,13 +196,19 @@
   closeProjectModal?.addEventListener("click", () => {
     projectModal.classList.add("hidden");
     window.GradCamDemo?.hide();
+    window.BertopicDemo?.hide();
+    window.ProjectArchitecture?.reset();
   });
 
-  // 5. Experience & Leadership Carousel
+  // 5. Experience & Leadership Carousel (with smooth auto-slide to the left)
+  const experienceSection = document.getElementById("experience");
   const track = document.getElementById("testimonialsTrack");
   const prevBtn = document.getElementById("prevTestimonial");
   const nextBtn = document.getElementById("nextTestimonial");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let slideIndex = 0;
+  let autoSlideTimer = null;
+  let isExpHovered = false;
 
   const getVisibleCount = () => {
     if (window.innerWidth <= 768) return 1;
@@ -214,19 +230,60 @@
     track.style.transform = `translateX(-${offset}px)`;
   };
 
-  prevBtn?.addEventListener("click", () => {
-    slideIndex -= 1;
+  const stepLeft = () => {
+    if (!track) return;
+    const maxIndex = Math.max(0, track.children.length - getVisibleCount());
+    if (maxIndex <= 0) return;
+    slideIndex = slideIndex >= maxIndex ? 0 : slideIndex + 1;
     updateCarousel();
+  };
+
+  const stopAutoSlide = () => {
+    if (autoSlideTimer) {
+      window.clearInterval(autoSlideTimer);
+      autoSlideTimer = null;
+    }
+  };
+
+  const startAutoSlide = () => {
+    if (reduceMotion || !track || isExpHovered || document.hidden) return;
+    stopAutoSlide();
+    autoSlideTimer = window.setInterval(stepLeft, 3800);
+  };
+
+  prevBtn?.addEventListener("click", () => {
+    if (!track) return;
+    const maxIndex = Math.max(0, track.children.length - getVisibleCount());
+    slideIndex = slideIndex <= 0 ? maxIndex : slideIndex - 1;
+    updateCarousel();
+    startAutoSlide();
   });
 
   nextBtn?.addEventListener("click", () => {
-    if (!track) return;
-    const maxIndex = Math.max(0, track.children.length - getVisibleCount());
-    slideIndex = slideIndex >= maxIndex ? 0 : slideIndex + 1;
-    updateCarousel();
+    stepLeft();
+    startAutoSlide();
+  });
+
+  experienceSection?.addEventListener("pointerenter", () => {
+    isExpHovered = true;
+    stopAutoSlide();
+  });
+
+  experienceSection?.addEventListener("pointerleave", () => {
+    isExpHovered = false;
+    startAutoSlide();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopAutoSlide();
+    } else {
+      startAutoSlide();
+    }
   });
 
   window.addEventListener("resize", updateCarousel);
+  startAutoSlide();
 
   // 6. FAQ Accordion
   const faqItems = document.querySelectorAll(".faq-item");
@@ -343,29 +400,7 @@
     }
   });
 
-  // 8. Custom Portrait Upload (Optional Photo Swap)
-  const swapPhotoBtn = document.getElementById("swapPhotoBtn");
-  const photoUploadInput = document.getElementById("photoUploadInput");
-  const heroPortraitWrap = document.querySelector(".hero-portrait-wrap");
-  const heroCustomPhoto = document.getElementById("heroCustomPhoto");
-
-  const triggerUpload = () => photoUploadInput?.click();
-  swapPhotoBtn?.addEventListener("click", triggerUpload);
-  heroPortraitWrap?.addEventListener("click", triggerUpload);
-
-  photoUploadInput?.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const dataUrl = evt.target?.result;
-      if (typeof dataUrl !== "string") return;
-      if (heroCustomPhoto) heroCustomPhoto.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
-  });
-
-  // 9. Non-blocking page_view analytics (keeps SSR HTML instant)
+  // 8. Non-blocking page_view analytics (keeps SSR HTML instant)
   const scheduleAnalytics = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
   scheduleAnalytics(() => {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
