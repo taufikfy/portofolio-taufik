@@ -106,40 +106,42 @@
 
         // 2. Natural talking mouth + jaw drop along exact measured mouth seam
         if (uMouthOpen > 0.004) {
-          float mx = (uv.x - 0.518) / 0.0445;
+          float mx = (uv.x - 0.518) / 0.048;
           float mArch = pow(max(0.0, 1.0 - min(1.0, mx * mx)), 0.72);
           float seamY = 0.3230 - (uv.x - 0.518) * 0.014 + 0.0018 * mx * mx;
 
-          float openH = uMouthOpen * 0.0155 * mArch;
-          float topEdge = seamY - openH * 0.20;
-          float botEdge = seamY + openH * 0.92;
+          float openH = uMouthOpen * 0.0255 * mArch;
+          float topEdge = seamY - openH * 0.22;
+          float botEdge = seamY + openH * 0.94;
 
           // Smooth horizontal/vertical falloff for jaw & lower lip so collar never moves
-          float jawHoriz = 1.0 - smoothstep(0.032, 0.098, abs(uv.x - 0.518));
-          float jawVert = 1.0 - smoothstep(0.352, 0.402, uv.y);
+          float jawHoriz = 1.0 - smoothstep(0.036, 0.102, abs(uv.x - 0.518));
+          float jawVert = 1.0 - smoothstep(0.354, 0.404, uv.y);
 
-          if (uv.y >= topEdge && uv.y <= botEdge && abs(mx) < 1.0 && openH > 0.0008) {
-            // Inside the open oral cavity
-            float edgeSoftTop = smoothstep(topEdge, topEdge + 0.0022, uv.y);
-            float edgeSoftBot = 1.0 - smoothstep(botEdge - 0.0024, botEdge, uv.y);
-            float cornerSoft = 1.0 - smoothstep(0.78, 1.0, abs(mx));
+          if (uv.y >= topEdge && uv.y <= botEdge && abs(mx) < 1.0 && openH > 0.0006) {
+            // Inside the open oral cavity (feathering scales with openH so medium syllables stay crisp)
+            float softTop = min(0.0015, openH * 0.22);
+            float softBot = min(0.0017, openH * 0.24);
+            float edgeSoftTop = smoothstep(topEdge, topEdge + softTop, uv.y);
+            float edgeSoftBot = 1.0 - smoothstep(botEdge - softBot, botEdge, uv.y);
+            float cornerSoft = 1.0 - smoothstep(0.76, 1.0, abs(mx));
             insideMouth = edgeSoftTop * edgeSoftBot * cornerSoft;
 
-            float tCav = clamp((uv.y - topEdge) / max(0.0008, botEdge - topEdge), 0.0, 1.0);
-            // Subtle upper teeth gleam just beneath upper lip when mouth opens wide enough
-            float teethBand = smoothstep(0.06, 0.22, tCav) * (1.0 - smoothstep(0.34, 0.54, tCav));
-            float teethHoriz = 1.0 - smoothstep(0.45, 0.85, abs(mx));
-            mouthTeeth = teethBand * teethHoriz * smoothstep(0.22, 0.65, uMouthOpen);
-            // Gentle inner shading (darker center/upper rim, subtle warm floor)
-            mouthCavityShade = mix(0.055, 0.135, smoothstep(0.45, 0.95, tCav));
-          } else if (uv.y > botEdge && uv.y < 0.404) {
+            float tCav = clamp((uv.y - topEdge) / max(0.0006, botEdge - topEdge), 0.0, 1.0);
+            // Subtle upper teeth gleam just beneath upper lip on wider vowel openings
+            float teethBand = smoothstep(0.06, 0.20, tCav) * (1.0 - smoothstep(0.32, 0.50, tCav));
+            float teethHoriz = 1.0 - smoothstep(0.45, 0.84, abs(mx));
+            mouthTeeth = teethBand * teethHoriz * smoothstep(0.28, 0.68, uMouthOpen);
+            // Crisp dark oral cavity contrast matching editorial B&W tone
+            mouthCavityShade = mix(0.030, 0.095, smoothstep(0.45, 0.95, tCav));
+          } else if (uv.y > botEdge && uv.y < 0.406) {
             // Lower lip & chin smoothly descend with the jaw
             float lowerFollow = smoothstep(botEdge, botEdge + 0.004, uv.y);
-            float jawShift = uMouthOpen * 0.0142 * mix(0.55, 1.0, mArch) * jawHoriz * jawVert * lowerFollow;
+            float jawShift = uMouthOpen * 0.0215 * mix(0.55, 1.0, mArch) * jawHoriz * jawVert * lowerFollow;
             uv.y -= jawShift;
           } else if (uv.y < topEdge && uv.y > 0.304 && abs(mx) < 1.15) {
             // Subtle upper-lip flex while keeping nose & cheeks rock solid
-            float upMask = (1.0 - smoothstep(0.0, 0.016, topEdge - uv.y)) * (1.0 - smoothstep(0.75, 1.15, abs(mx)));
+            float upMask = (1.0 - smoothstep(0.0, 0.015, topEdge - uv.y)) * (1.0 - smoothstep(0.75, 1.15, abs(mx)));
             uv.y += openH * 0.22 * upMask;
           }
         }
@@ -165,7 +167,7 @@
       // Apply eyelash crease darkening & realistic oral cavity shading
       luma *= (1.0 - lashDarken);
       if (insideMouth > 0.01) {
-        float cavLuma = mix(mouthCavityShade, 0.72, mouthTeeth * 0.72);
+        float cavLuma = mix(mouthCavityShade, 0.66, mouthTeeth * 0.68);
         luma = mix(luma, cavLuma, insideMouth);
       }
 
@@ -504,8 +506,8 @@
         sum += v * v;
       }
       const rms = Math.sqrt(sum / analyserData.length);
-      if (rms > 0.008) {
-        return Math.min(1, rms * 4.2);
+      if (rms > 0.006) {
+        return Math.min(1, rms * 5.6);
       }
     }
     // Natural cadence envelope for browser speechSynthesis fallback
@@ -578,11 +580,11 @@
 
     // Snappy syllable-level mouth open/close synced with live voice energy
     let targetMouth = 0;
-    if (isSpeaking && voiceEnergy > 0.04) {
-      const syllMod = 0.52 + 0.48 * Math.abs(Math.sin(elapsed * 11.8 + Math.sin(elapsed * 3.7)));
-      targetMouth = Math.min(1, Math.max(0, (voiceEnergy - 0.04) * 1.35 * syllMod));
+    if (isSpeaking && voiceEnergy > 0.025) {
+      const syllMod = 0.38 + 0.62 * Math.abs(Math.sin(elapsed * 12.2 + Math.sin(elapsed * 3.9)));
+      targetMouth = Math.min(1, Math.max(0, (voiceEnergy - 0.025) * 1.65 * syllMod));
     }
-    mouthOpen += (targetMouth - mouthOpen) * (targetMouth > mouthOpen ? 0.42 : 0.28);
+    mouthOpen += (targetMouth - mouthOpen) * (targetMouth > mouthOpen ? 0.48 : 0.32);
     if (!isSpeaking && mouthOpen < 0.003) mouthOpen = 0;
 
     // Natural eye blinking (both while talking & gently while idle)
