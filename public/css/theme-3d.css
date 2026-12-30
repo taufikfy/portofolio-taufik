@@ -571,20 +571,20 @@
     grid-row: 1;
     justify-self: start;
     align-self: start;
-    margin-top: 12px;
+    margin-top: 10px;
     z-index: 4;
     width: auto;
-    max-width: 146px;
-    font-size: 9.5px;
-    line-height: 1.25;
+    max-width: 124px;
+    font-size: 8.5px;
+    line-height: 1.2;
     text-align: left;
-    padding: 6px 10px 6px 8px;
-    gap: 6px;
+    padding: 4.5px 8px 4.5px 6.5px;
+    gap: 5px;
   }
 
   .availability-pill .status-pulse {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
   }
 
   /* Right of portrait — mirrors PC lower-right placement */
@@ -593,13 +593,13 @@
     grid-row: 1;
     justify-self: end;
     align-self: end;
-    margin-bottom: 46px;
+    margin-bottom: 42px;
     z-index: 4;
     width: auto;
     min-width: 0;
-    padding: 9px 14px;
-    font-size: 11px;
-    gap: 6px;
+    padding: 6.5px 11px;
+    font-size: 9.5px;
+    gap: 4px;
     white-space: nowrap;
     justify-content: center;
   }
@@ -1029,16 +1029,16 @@
   }
 
   .availability-pill {
-    max-width: 134px;
-    font-size: 9px;
-    padding: 5px 9px 5px 7px;
-    margin-top: 8px;
+    max-width: 114px;
+    font-size: 8px;
+    padding: 4px 7px 4px 6px;
+    margin-top: 6px;
   }
 
   .hero-cta-pill {
-    padding: 8px 12px;
-    font-size: 10.5px;
-    margin-bottom: 44px;
+    padding: 6px 10px;
+    font-size: 9px;
+    margin-bottom: 40px;
   }
 
   /* Projects filter + 3D Stage toggle compact fit */
