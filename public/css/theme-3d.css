@@ -871,7 +871,7 @@
     width: 100%;
   }
 
-  /* Cleaner left-aligned editorial reading on narrow phone screens (no word rivers) */
+  /* Keep justified paragraph alignment consistent with desktop */
   .about-copy p,
   .expertise-intro,
   .expertise-card p,
@@ -880,10 +880,10 @@
   .faq-panel p,
   .modal-summary,
   .gradcam-explain {
-    text-align: left;
-    text-justify: auto;
-    -webkit-hyphens: none;
-    hyphens: none;
+    text-align: justify;
+    text-justify: inter-word;
+    -webkit-hyphens: auto;
+    hyphens: auto;
   }
 
   /* Modals: full usable width, clear close button, smooth touch scroll */
