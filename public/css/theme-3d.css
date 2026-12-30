@@ -533,7 +533,7 @@
     filter: saturate(1.16) brightness(1.16) contrast(1.1);
   }
 
-  /* Hero mobile hierarchy: editorial flow (Portrait -> Borderless Tagline + CTA -> Compact Credential Bar) */
+  /* Hero mobile layout: PC-style flanking pills beside portrait (Available top-left, Get in Touch lower-right) */
   .hero {
     padding-top: 74px;
   }
@@ -543,36 +543,72 @@
   }
 
   .hero-stage {
-    margin-top: 6px;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    margin-top: 4px;
+    row-gap: 10px;
+    column-gap: 8px;
+  }
+
+  .hero-side-left,
+  .hero-side-right {
+    display: contents;
   }
 
   .hero-portrait-wrap {
-    order: 1;
-    width: min(210px, 56vw);
+    grid-column: 1 / -1;
+    grid-row: 1;
+    order: 0;
+    justify-self: center;
+    width: min(215px, 56vw);
+    z-index: 2;
   }
 
-  .hero-side {
-    width: 100%;
-    padding: 0;
-    gap: 10px;
-    align-items: center;
+  /* Left of portrait — mirrors PC top-left placement */
+  .availability-pill {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    align-self: start;
+    margin-top: 12px;
+    z-index: 4;
+    width: auto;
+    max-width: 146px;
+    font-size: 9.5px;
+    line-height: 1.25;
+    text-align: left;
+    padding: 6px 10px 6px 8px;
+    gap: 6px;
   }
 
-  .hero-side-right {
-    order: 2;
-    gap: 14px;
+  .availability-pill .status-pulse {
+    width: 7px;
+    height: 7px;
   }
 
-  .hero-side-left {
-    order: 3;
-    gap: 10px;
-    margin-top: 4px;
+  /* Right of portrait — mirrors PC lower-right placement */
+  .hero-cta-pill {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: end;
+    margin-bottom: 46px;
+    z-index: 4;
+    width: auto;
+    min-width: 0;
+    padding: 9px 14px;
+    font-size: 11px;
+    gap: 6px;
+    white-space: nowrap;
+    justify-content: center;
   }
 
   /* Remove heavy glass box on mobile tagline so Hero feels airy & lets skyline breathe */
   [data-theme="dark"] .hero-right-copy,
   .hero-right-copy {
+    grid-column: 1 / -1;
+    grid-row: 2;
     width: 100%;
     max-width: 315px;
     margin-inline: auto;
@@ -588,23 +624,10 @@
     opacity: 0.9;
   }
 
-  .hero-cta-pill {
-    width: auto;
-    min-width: 0;
-    padding: 14px 28px;
-    font-size: 14px;
-    justify-content: center;
-  }
-
-  .availability-pill {
-    width: auto;
-    font-size: 13px;
-    padding: 9px 18px 9px 13px;
-    gap: 10px;
-  }
-
   /* Compact horizontal credential strip instead of tall stacked box */
   .hero-trust-lockup {
+    grid-column: 1 / -1;
+    grid-row: 3;
     width: 100%;
     max-width: 332px;
     margin-inline: auto;
@@ -1000,24 +1023,22 @@
     height: 13px;
   }
 
-  /* Hero compact spacing on small phones */
+  /* Keep flanking pills crisp beside portrait on small phones */
   .hero-portrait-wrap {
-    width: min(215px, 60vw);
+    width: min(205px, 56vw);
   }
 
-  /* Keep desktop pill proportions on small phones */
   .availability-pill {
-    width: auto;
-    font-size: 12.5px;
-    padding: 9px 18px 9px 13px;
+    max-width: 134px;
+    font-size: 9px;
+    padding: 5px 9px 5px 7px;
+    margin-top: 8px;
   }
 
   .hero-cta-pill {
-    width: auto;
-    max-width: none;
-    padding: 14px 28px;
-    font-size: 14px;
-    justify-content: center;
+    padding: 8px 12px;
+    font-size: 10.5px;
+    margin-bottom: 44px;
   }
 
   /* Projects filter + 3D Stage toggle compact fit */
