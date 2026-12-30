@@ -2487,9 +2487,18 @@ footer[id] {
 
 .modal-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 10px;
+}
+
+.modal-actions a,
+.modal-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  text-align: center;
 }
 
 .contact-form {
@@ -4415,10 +4424,24 @@ footer[id] {
     justify-content: center;
   }
 
-  .contact-form-actions,
-  .modal-actions {
+  .contact-form-actions {
     flex-wrap: wrap;
     width: 100%;
+  }
+
+  .modal-actions {
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .modal-actions a,
+  .modal-actions button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 10px 12px;
+    font-size: 11.5px;
+    white-space: nowrap;
   }
 
   .ask-widget {
