@@ -893,12 +893,13 @@
       tooltip.textContent = `${formatDate(cell.date)} · ${label}`;
       tooltip.classList.remove("hidden");
       const stageRect = stage.getBoundingClientRect();
+      const halfTip = Math.min(stageRect.width * 0.45, Math.max(72, (tooltip.offsetWidth || 140) * 0.5 + 8));
       const left = Math.min(
-        Math.max(12, e.clientX - stageRect.left),
-        Math.max(12, stageRect.width - 12)
+        Math.max(halfTip, e.clientX - stageRect.left),
+        Math.max(halfTip, stageRect.width - halfTip)
       );
       tooltip.style.left = `${left}px`;
-      tooltip.style.top = `${Math.max(0, e.clientY - stageRect.top - 12)}px`;
+      tooltip.style.top = `${Math.max(28, e.clientY - stageRect.top - 12)}px`;
     }
   });
 
