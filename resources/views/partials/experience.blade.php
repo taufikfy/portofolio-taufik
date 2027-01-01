@@ -4,7 +4,7 @@
     <div class="testimonials-header">
       <div>
         <h2 class="section-title">Experience &amp; <em class="serif-italic">Leadership</em></h2>
-        <p class="testimonials-sub">Industry internships, intensive fellowships, and organizational leadership across Semarang &amp; South Kalimantan.</p>
+        <p class="testimonials-sub">Industry internships, intensive fellowships, and organizational leadership across Jakarta &amp; South Kalimantan.</p>
       </div>
       <div class="carousel-controls">
         <button type="button" id="prevTestimonial" class="circle-btn" aria-label="Previous experience">

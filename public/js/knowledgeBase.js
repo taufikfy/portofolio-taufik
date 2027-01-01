@@ -10,7 +10,7 @@ window.TAUFIK_KNOWLEDGE_BASE = {
     name: "Moh. Taufik Febriansah",
     shortName: "Taufik",
     role: "Software & AI Engineer",
-    location: "Semarang, Indonesia",
+    location: "Jakarta, Indonesia",
     email: "mohtaufikfb923@gmail.com",
     whatsapp: "+62 8577 0149 657",
     linkedin: "https://www.linkedin.com/in/taufikfy",

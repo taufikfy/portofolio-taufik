@@ -5,7 +5,7 @@ return [
     'short_name' => 'Taufik',
     'title' => 'Software & AI Engineer',
     'subtitle' => 'Machine Learning & Applied AI',
-    'location' => 'Semarang, Indonesia',
+    'location' => 'Jakarta, Indonesia',
     'email' => 'mohtaufikfb923@gmail.com',
     'phone_display' => '+62 8577 0149 657',
     'whatsapp_url' => 'https://wa.me/6285770149657',

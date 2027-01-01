@@ -53,7 +53,7 @@
   <script src="{{ asset('js/gradcam-demo.js') }}?v=5" defer></script>
   <script src="{{ asset('js/bertopic-demo.js') }}?v=1" defer></script>
   <script src="{{ asset('js/project-architecture.js') }}?v=1" defer></script>
-  <script src="{{ asset('js/knowledgeBase.js') }}?v=2" defer></script>
+  <script src="{{ asset('js/knowledgeBase.js') }}?v=3" defer></script>
   <script src="{{ asset('js/ask-taufik-chat.js') }}?v=9" defer></script>
   <script type="module" src="{{ asset('js/hero-neural-3d.js') }}?v=9"></script>
   <script src="{{ asset('js/hero-spatial-portrait.js') }}?v=8" defer></script>

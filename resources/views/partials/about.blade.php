@@ -20,7 +20,7 @@
     <div class="about-bento" aria-label="Academic and research highlights">
       <article class="about-metric-card">
         <div class="about-metric-head">
-          <span class="about-metric-tag">01 · Education</span>
+          <span class="about-metric-tag">Education</span>
           <img src="{{ asset('images/logo-unissula.png') }}" alt="UNISSULA" class="about-metric-crest" />
         </div>
         <div class="about-metric-value">
@@ -33,7 +33,7 @@
 
       <article class="about-metric-card">
         <div class="about-metric-head">
-          <span class="about-metric-tag">02 · Exchange</span>
+          <span class="about-metric-tag">Exchange</span>
           <img src="{{ asset('images/logo-ulm.png') }}" alt="ULM" class="about-metric-crest" />
         </div>
         <div class="about-metric-value">
@@ -46,7 +46,7 @@
 
       <article class="about-metric-card is-accent">
         <div class="about-metric-head">
-          <span class="about-metric-tag">03 · Publication &amp; Craft</span>
+          <span class="about-metric-tag">Publication &amp; Craft</span>
           <span class="about-metric-dot" aria-hidden="true"></span>
         </div>
         <div class="about-metric-value">

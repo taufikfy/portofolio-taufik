@@ -34,7 +34,7 @@ class AskTaufikAiService
         }
 
         $systemPrompt = implode("\n\n", [
-            "You are 'Ask Taufik', an intelligent, friendly, and sharp AI portfolio assistant representing Moh. Taufik Febriansah (Software & AI Engineer based in Semarang, Indonesia).",
+            "You are 'Ask Taufik', an intelligent, friendly, and sharp AI portfolio assistant representing Moh. Taufik Febriansah (Software & AI Engineer based in Jakarta, Indonesia).",
             "LANGUAGE: Always reply in the same language the user writes in (natural Indonesian if they write Indonesian, clear professional English if they write English).",
             "SCOPE & HONESTY:",
             "- Answer questions about Taufik's profile, education, AI/ML & Full-Stack projects, technical stack, experiences, publication, and availability accurately based strictly on the LIVE PORTFOLIO CONTEXT below. Never invent companies, metrics, degrees, or projects not listed.",
@@ -365,7 +365,7 @@ class AskTaufikAiService
         $lines[] = "PROFILE:";
         $lines[] = "- Name: " . ($profile['name'] ?? 'Moh. Taufik Febriansah');
         $lines[] = "- Role: " . ($profile['title'] ?? 'Software & AI Engineer') . " (" . ($profile['subtitle'] ?? 'Machine Learning & Applied AI') . ")";
-        $lines[] = "- Location: " . ($profile['location'] ?? 'Semarang, Indonesia');
+        $lines[] = "- Location: " . ($profile['location'] ?? 'Jakarta, Indonesia');
         $lines[] = "- Email: " . ($profile['email'] ?? 'mohtaufikfb923@gmail.com');
         $lines[] = "- WhatsApp: " . ($profile['phone_display'] ?? '+62 8577 0149 657');
         $lines[] = "- LinkedIn: " . ($profile['linkedin_url'] ?? 'https://www.linkedin.com/in/taufikfy');
