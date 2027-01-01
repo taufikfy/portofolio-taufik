@@ -106,6 +106,10 @@
   let snake = [];
   let prevSnake = [];
   let targetQueue = [];
+  let particles = [];
+  let botAngle = 0;
+  let targetBotAngle = 0;
+  let eatFlash = 0;
   let currentPath = [];
   let totalCycleSteps = 1;
   let completedSteps = 0;
@@ -213,6 +217,10 @@
       snake.push({ row: 3, col: Math.max(0, SNAKE_LENGTH - 1 - i) });
     }
     prevSnake = snake.map((s) => ({ ...s }));
+    particles = [];
+    botAngle = 0;
+    targetBotAngle = 0;
+    eatFlash = 0;
     targetQueue = buildWaypoints();
     currentPath = [];
 
@@ -228,6 +236,30 @@
 
     if (progressBar) {
       progressBar.style.width = "0%";
+    }
+  };
+
+  const spawnEatBurst = (row, col, level) => {
+    const step = cellSize + cellGap;
+    const ox = boardPadX + col * step + cellSize / 2;
+    const oy = boardPadY + row * step + cellSize / 2;
+    const count = 8 + Math.min(4, level);
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+      const spd = (1.1 + Math.random() * 1.9) * (cellSize / 12);
+      particles.push({
+        x: ox,
+        y: oy,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        size: 1.5 + Math.random() * 1.8,
+        life: 1,
+        decay: 0.042 + Math.random() * 0.028,
+        bright: i % 3 === 0,
+      });
+    }
+    if (particles.length > 84) {
+      particles.splice(0, particles.length - 84);
     }
   };
 
@@ -254,13 +286,22 @@
 
     prevSnake = snake.map((s) => ({ ...s }));
     const nextHead = currentPath.shift();
+    const dx = nextHead.col - snake[0].col;
+    const dy = nextHead.row - snake[0].row;
+    if (dx !== 0 || dy !== 0) {
+      targetBotAngle = Math.atan2(dy, dx);
+    }
+
     snake.unshift(nextHead);
     snake.pop();
 
     const cell = grid[nextHead.row]?.[nextHead.col];
     if (cell && cell.level > 0) {
+      const eatenLevel = cell.level;
       cell.level = 0;
       cell.pop = 1;
+      eatFlash = 1;
+      spawnEatBurst(nextHead.row, nextHead.col, eatenLevel);
     }
 
     completedSteps += 1;
@@ -363,51 +404,172 @@
       }
     }
 
-    // Draw smoothly interpolated snake (tail -> head)
-    if (!prefersReducedMotion && snake.length > 0) {
-      for (let i = snake.length - 1; i >= 0; i--) {
-        const cur = snake[i];
-        const prev = prevSnake[i] || cur;
-        const interpCol = prev.col + (cur.col - prev.col) * t;
-        const interpRow = prev.row + (cur.row - prev.row) * t;
-
-        const cx = boardPadX + interpCol * step + cellSize / 2;
-        const cy = boardPadY + interpRow * step + cellSize / 2;
-
-        const scale = i === 0 ? 0.56 : Math.max(0.32, 0.52 - i * 0.045);
-        const segR = cellSize * scale;
-
+    // Draw neon eat-burst particles
+    if (!prefersReducedMotion && particles.length > 0) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.91;
+        p.vy *= 0.91;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = isDarkTheme
+          ? p.bright ? "#ffffff" : "#b8ff3c"
+          : p.bright ? "#a3dc34" : "#4d8216";
+        ctx.shadowColor = isDarkTheme
+          ? "rgba(184, 255, 60, 0.85)"
+          : "rgba(119, 182, 20, 0.45)";
+        ctx.shadowBlur = isDarkTheme ? 7 : 4;
         ctx.beginPath();
-        ctx.arc(cx, cy, segR, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, Math.max(0.9, p.size * p.life), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
 
-        if (i === 0) {
-          ctx.fillStyle = isDarkTheme ? "#c4ff4d" : "#141613";
-          ctx.shadowColor = isDarkTheme
-            ? "rgba(180, 255, 64, 0.88)"
-            : "rgba(139, 200, 32, 0.55)";
-          ctx.shadowBlur = isDarkTheme ? 14 : 10;
-          ctx.fill();
-          ctx.shadowBlur = 0;
+    // Draw smoothly interpolated Cyber AI Bot + glowing energy tail
+    if (!prefersReducedMotion && snake.length > 0) {
+      // Smoothly slerp bot heading angle along shortest arc
+      const angleDiff =
+        ((targetBotAngle - botAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      botAngle += angleDiff * 0.28;
+      if (eatFlash > 0) eatFlash = Math.max(0, eatFlash - 0.08);
 
-          // Bright core dot on snake head
-          ctx.beginPath();
-          ctx.arc(cx, cy, Math.max(2, segR * 0.42), 0, Math.PI * 2);
-          ctx.fillStyle = isDarkTheme ? "#ffffff" : "#a3dc34";
+      const pts = snake.map((cur, idx) => {
+        const prev = prevSnake[idx] || cur;
+        const ic = prev.col + (cur.col - prev.col) * t;
+        const ir = prev.row + (cur.row - prev.row) * t;
+        return {
+          x: boardPadX + ic * step + cellSize / 2,
+          y: boardPadY + ir * step + cellSize / 2,
+        };
+      });
+
+      // Thin cyber data-tether linking trail pods
+      if (pts.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) {
+          ctx.lineTo(pts[i].x, pts[i].y);
+        }
+        ctx.strokeStyle = isDarkTheme
+          ? "rgba(184, 255, 60, 0.42)"
+          : "rgba(20, 22, 19, 0.32)";
+        ctx.lineWidth = Math.max(1.5, cellSize * 0.16);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw trailing energy pods (tail -> neck)
+      for (let i = pts.length - 1; i >= 1; i--) {
+        const pt = pts[i];
+        const scale = Math.max(0.26, 0.44 - i * 0.042);
+        const r = cellSize * scale;
+        const alpha = Math.max(0.32, 0.9 - i * 0.14);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+        if (isDarkTheme) {
+          ctx.fillStyle = `rgba(176, 244, 56, ${alpha})`;
+          ctx.shadowColor = "rgba(163, 220, 52, 0.45)";
+          ctx.shadowBlur = 7;
           ctx.fill();
         } else {
-          const alpha = Math.max(0.36, 0.92 - i * 0.13);
-          if (isDarkTheme) {
-            ctx.fillStyle = `rgba(176, 242, 58, ${alpha})`;
-            ctx.shadowColor = "rgba(163, 220, 52, 0.38)";
-            ctx.shadowBlur = 6;
-            ctx.fill();
-            ctx.shadowBlur = 0;
-          } else {
-            ctx.fillStyle = `rgba(20, 22, 19, ${alpha})`;
-            ctx.fill();
-          }
+          ctx.fillStyle = `rgba(20, 22, 19, ${alpha})`;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, Math.max(1.2, r * 0.42), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(163, 220, 52, ${alpha})`;
+          ctx.fill();
         }
+        ctx.restore();
       }
+
+      // Draw Cyber AI Bot / Drone Head facing direction of travel
+      const head = pts[0];
+      const hw = cellSize * 1.18;
+      const hh = cellSize * 1.04;
+      const hr = cellSize * 0.34;
+      const pulse = 0.72 + 0.28 * Math.sin(now * 0.008);
+
+      ctx.save();
+      ctx.translate(head.x, head.y);
+      ctx.rotate(botAngle);
+
+      // Forward holographic AI scanner cone
+      const coneLen = cellSize * 1.85;
+      const coneHalfH = cellSize * 0.78;
+      const coneGrad = ctx.createLinearGradient(hw * 0.35, 0, hw * 0.35 + coneLen, 0);
+      coneGrad.addColorStop(
+        0,
+        isDarkTheme
+          ? `rgba(184, 255, 60, ${0.26 * pulse + eatFlash * 0.18})`
+          : `rgba(119, 182, 20, ${0.22 * pulse + eatFlash * 0.15})`
+      );
+      coneGrad.addColorStop(1, "rgba(184, 255, 60, 0)");
+      ctx.beginPath();
+      ctx.moveTo(hw * 0.32, -hh * 0.22);
+      ctx.lineTo(hw * 0.32 + coneLen, -coneHalfH);
+      ctx.lineTo(hw * 0.32 + coneLen, coneHalfH);
+      ctx.lineTo(hw * 0.32, hh * 0.22);
+      ctx.closePath();
+      ctx.fillStyle = coneGrad;
+      ctx.fill();
+
+      // Side micro-stabilizer fins (left & right of drone chassis)
+      const finW = Math.max(2, cellSize * 0.26);
+      const finH = Math.max(1.5, cellSize * 0.16);
+      ctx.fillStyle = isDarkTheme ? "#a3dc34" : "#3f7a0b";
+      ctx.fillRect(-finW * 0.55, -hh / 2 - finH * 0.65, finW, finH);
+      ctx.fillRect(-finW * 0.55, hh / 2 - finH * 0.35, finW, finH);
+
+      // Main rounded Cyber Bot head chassis
+      drawRoundedRect(-hw / 2, -hh / 2, hw, hh, hr);
+      ctx.fillStyle = isDarkTheme ? "#121a11" : "#141613";
+      ctx.shadowColor = isDarkTheme
+        ? `rgba(184, 255, 60, ${0.75 + eatFlash * 0.25})`
+        : "rgba(139, 200, 32, 0.52)";
+      ctx.shadowBlur = isDarkTheme ? 12 + eatFlash * 6 : 8;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.strokeStyle = isDarkTheme ? "#c4ff4d" : "#a3dc34";
+      ctx.lineWidth = Math.max(1.2, cellSize * 0.11);
+      ctx.stroke();
+
+      // Front dark visor strip (+x face)
+      const visorW = hw * 0.32;
+      const visorH = hh * 0.68;
+      drawRoundedRect(hw * 0.08, -visorH / 2, visorW, visorH, visorW * 0.45);
+      ctx.fillStyle = "#080c08";
+      ctx.fill();
+
+      // Dual glowing AI visor eyes
+      const eyeX = hw * 0.24;
+      const eyeYOff = visorH * 0.24;
+      const eyeR = Math.max(1.3, cellSize * (0.11 + eatFlash * 0.03));
+      const eyeColor = eatFlash > 0.35 ? "#ffffff" : "#d8ff66";
+
+      ctx.fillStyle = eyeColor;
+      ctx.shadowColor = "#c4ff4d";
+      ctx.shadowBlur = isDarkTheme ? 8 : 5;
+      ctx.beginPath();
+      ctx.arc(eyeX, -eyeYOff, eyeR, 0, Math.PI * 2);
+      ctx.arc(eyeX, eyeYOff, eyeR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.restore();
     }
 
     requestAnimationFrame(render);
