@@ -646,7 +646,7 @@
         const mid = (sx + ex) / 2;
         d = `M ${sx} ${sy} C ${mid} ${sy}, ${mid} ${ey}, ${ex} ${ey}`;
         lx = mid;
-        ly = (sy + ey) / 2 - 8;
+        ly = (sy + ey) / 2 - 12;
       } else if (sameRow && ax1 >= bx2 - 4) {
         // Right -> Left horizontal connector (serpentine row 2)
         sx = ax1 - 2;
@@ -656,7 +656,7 @@
         const mid = (sx + ex) / 2;
         d = `M ${sx} ${sy} C ${mid} ${sy}, ${mid} ${ey}, ${ex} ${ey}`;
         lx = mid;
-        ly = (sy + ey) / 2 - 8;
+        ly = (sy + ey) / 2 - 12;
       } else {
         // Row-to-row smooth orthogonal/S-curve drop from bottom of A to top of B
         sx = acx;
@@ -684,8 +684,8 @@
             </animateMotion>
           </circle>
           ${relText && relText !== "OUT" ? `
-            <rect class="arch-erd-rel-bg" x="${lx - 13}" y="${ly - 7}" width="26" height="14" rx="7" />
-            <text class="arch-erd-rel-txt" x="${lx}" y="${ly + 3.2}" text-anchor="middle">${escapeHtml(relText)}</text>
+            <rect class="arch-erd-rel-bg" x="${lx - 11}" y="${ly - 6.5}" width="22" height="13" rx="6.5" />
+            <text class="arch-erd-rel-txt" x="${lx}" y="${ly + 2.8}" text-anchor="middle">${escapeHtml(relText)}</text>
           ` : ""}
         </g>
       `);
