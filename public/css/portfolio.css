@@ -1187,20 +1187,21 @@ footer[id] {
   }
 }
 
-/* GitHub Contributions Live Snake Panel */
+/* GitHub Contributions Live Snake Panel — Single Clean Card */
 .github-contrib-panel {
   position: relative;
   margin-top: 20px;
   border-radius: 22px;
   overflow: hidden;
-  background-color: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--surface-border);
+  background-color: rgba(255, 255, 255, 0.84);
+  background-image: radial-gradient(ellipse 60% 52% at 50% 0%, rgba(139, 200, 32, 0.085) 0%, rgba(255, 255, 255, 0) 70%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(20, 22, 19, 0.08);
   box-shadow:
-    0 16px 36px rgba(20, 22, 19, 0.045),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  padding: 22px 24px 24px;
+    0 14px 32px rgba(20, 22, 19, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  padding: 22px 26px 20px;
 }
 
 .github-contrib-top {
@@ -1208,9 +1209,9 @@ footer[id] {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 14px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid rgba(20, 22, 19, 0.07);
+  gap: 12px;
+  padding-bottom: 4px;
+  border-bottom: none;
 }
 
 .github-contrib-link {
@@ -1278,14 +1279,12 @@ footer[id] {
 }
 
 .github-contrib-board {
-  margin-top: 18px;
-  padding: 20px 20px 18px;
-  border-radius: 16px;
-  background:
-    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(139, 200, 32, 0.08) 0%, rgba(245, 247, 243, 0) 72%),
-    #f5f7f3;
-  border: 1px solid rgba(20, 22, 19, 0.075);
-  box-shadow: inset 0 1px 3px rgba(20, 22, 19, 0.03);
+  margin-top: 4px;
+  padding: 2px 0 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .github-snake-stage {
@@ -1324,13 +1323,13 @@ footer[id] {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  margin-top: 18px;
+  margin-top: 12px;
 }
 
 .github-snake-progress-track {
   flex: 1;
-  max-width: 320px;
-  height: 8px;
+  max-width: 280px;
+  height: 4px;
   border-radius: 9999px;
   background: rgba(20, 22, 19, 0.08);
   overflow: hidden;
@@ -1340,7 +1339,8 @@ footer[id] {
   width: 0%;
   height: 100%;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #77b614 0%, #a3dc34 100%);
+  background: linear-gradient(90deg, #77b614 0%, #b8ff3c 100%);
+  box-shadow: 0 0 8px rgba(163, 220, 52, 0.45);
   transition: width 160ms linear;
 }
 
@@ -1348,22 +1348,28 @@ footer[id] {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   color: var(--ink-subtle);
 }
 
 .gh-swatch {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: 3px;
   display: inline-block;
 }
 
-.gh-swatch--0 { background: #e5e9e2; }
-.gh-swatch--1 { background: #d4f1a0; }
-.gh-swatch--2 { background: #a3dc34; }
-.gh-swatch--3 { background: #77b614; }
+.gh-swatch--0 {
+  width: 5px;
+  height: 5px;
+  margin: 0 2.5px;
+  border-radius: 9999px;
+  background: rgba(20, 22, 19, 0.2);
+}
+.gh-swatch--1 { background: #c7ea86; }
+.gh-swatch--2 { background: #9bd62d; }
+.gh-swatch--3 { background: #6ea912; }
 .gh-swatch--4 { background: #3f7a0b; }
 
 /* =====================================================
@@ -2924,19 +2930,19 @@ footer[id] {
   }
 
   .github-contrib-board {
-    padding: 18px 14px 16px;
+    padding: 0;
   }
 
   .github-snake-footer {
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: 10px;
   }
 
   .github-snake-progress-track {
     flex: none;
     width: 100%;
-    height: 6px;
+    height: 4px;
     max-width: none;
   }
 
@@ -6622,14 +6628,14 @@ body::before {
 }
 
 [data-theme="dark"] .gh-swatch--0 {
-  background: #1e261d;
-  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(210, 228, 202, 0.24);
+  border: none;
 }
 
-[data-theme="dark"] .gh-swatch--1 { background: #38631d; }
-[data-theme="dark"] .gh-swatch--2 { background: #62a619; }
-[data-theme="dark"] .gh-swatch--3 { background: #8fd924; }
-[data-theme="dark"] .gh-swatch--4 { background: #c6ff4f; }
+[data-theme="dark"] .gh-swatch--1 { background: #4f8a1c; }
+[data-theme="dark"] .gh-swatch--2 { background: #77bd1d; }
+[data-theme="dark"] .gh-swatch--3 { background: #9fe32b; }
+[data-theme="dark"] .gh-swatch--4 { background: #ccff57; }
 
 /* Dark Mode for Animated ERD Architecture Explorer */
 [data-theme="dark"] .arch-panel {
@@ -6939,11 +6945,13 @@ body::before {
 }
 
 [data-theme="dark"] .github-contrib-board {
-  background:
-    radial-gradient(ellipse 65% 58% at 50% 44%, rgba(163, 220, 52, 0.11) 0%, rgba(14, 16, 13, 0) 72%),
-    rgba(11, 14, 10, 0.82);
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -16px 32px rgba(0, 0, 0, 0.35);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .github-snake-progress-track {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 [data-theme="dark"] .tech-stack-tile--core {

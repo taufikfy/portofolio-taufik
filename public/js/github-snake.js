@@ -29,24 +29,25 @@
   let activeCoords = [];
   let cycleStartedAt = performance.now();
 
-  // Isometric 3D height multipliers per contribution intensity level (0..4)
-  const LEVEL_HEIGHT_MULT = [0.14, 0.68, 1.32, 1.98, 2.66];
+  // Elevation (in cellSize multiples) ONLY for active contribution days (level 1..4)
+  // Level 0 renders as a whisper-clean micro-dot — zero bulky empty tiles!
+  const PILLAR_HEIGHT_MULT = [0, 0.55, 1.05, 1.58, 2.15];
 
-  // 3-face shading palettes (top, left-front, right-front) for Dark & Light mode
+  // Clean 3D pillar palettes (top face, front extruded body, right bevel, glow)
   const PALETTE_DARK = [
-    { top: "#1e261d", left: "#151c14", right: "#10150f" }, // 0 - base pad
-    { top: "#38631d", left: "#284914", right: "#1e370f" }, // 1 - low
-    { top: "#62a619", left: "#487e11", right: "#365f0c" }, // 2 - medium
-    { top: "#8fd924", left: "#6ba817", right: "#528211" }, // 3 - high
-    { top: "#c6ff4f", left: "#95cf26", right: "#71a11a" }, // 4 - skyline peak
+    null,
+    { top: "#4f8a1c", front: "#2c5012", side: "#1f3a0d", glow: "rgba(110, 185, 32, 0.22)" },
+    { top: "#77bd1d", front: "#487c11", side: "#345b0c", glow: "rgba(139, 200, 32, 0.34)" },
+    { top: "#9fe32b", front: "#639c16", side: "#497510", glow: "rgba(163, 220, 52, 0.45)" },
+    { top: "#ccff57", front: "#88c422", side: "#669617", glow: "rgba(204, 255, 87, 0.58)" },
   ];
 
   const PALETTE_LIGHT = [
-    { top: "#e3e8e0", left: "#d1d9cc", right: "#c0cab9" }, // 0 - base pad
-    { top: "#c7ea86", left: "#a7d05f", right: "#8db846" }, // 1 - low
-    { top: "#9bd62d", left: "#7eb61d", right: "#669813" }, // 2 - medium
-    { top: "#6ea912", left: "#55870c", right: "#426c08" }, // 3 - high
-    { top: "#427d0b", left: "#316007", right: "#244905" }, // 4 - skyline peak
+    null,
+    { top: "#c7ea86", front: "#a1ca58", side: "#88b140", glow: "rgba(139, 200, 32, 0.16)" },
+    { top: "#9bd62d", front: "#76ad18", side: "#5e8f10", glow: "rgba(119, 182, 20, 0.22)" },
+    { top: "#6ea912", front: "#50800b", side: "#3d6407", glow: "rgba(92, 146, 16, 0.26)" },
+    { top: "#3f7a0b", front: "#2c5907", side: "#1f4204", glow: "rgba(63, 122, 11, 0.28)" },
   ];
 
   const LEVEL_LABELS = [
@@ -59,18 +60,18 @@
 
   const SNAKE_LENGTH = 5;
   const STEP_MS = 95;
-  const RESET_PAUSE_MS = 1050;
+  const RESET_PAUSE_MS = 1000;
 
-  // Isometric basis & layout metrics
-  let unit = 16;
-  let ux = 14.4;
-  let uy = 2.6;
-  let rx = 9.0;
-  let ry = 8.3;
-  let originX = 80;
-  let originY = 90;
-  let plinthDepth = 8;
+  let cellSize = 14;
+  let cellGap = 4;
+  let boardPadX = 12;
+  let boardPadTop = 34;
+  let boardPadBottom = 10;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  // Subtle 3D oblique extrusion offset for pillars (creates crisp 3D depth without distorting the clean grid)
+  let sideDepthX = 3;
+  let sideDepthY = 2;
 
   let snake = [];
   let prevSnake = [];
@@ -87,7 +88,6 @@
   let hoveredCell = null;
   let isVisible = true;
   let rafId = null;
-  let hasAutoScrolledMobile = false;
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let paused = prefersReducedMotion;
@@ -129,14 +129,15 @@
 
   hydratePayload(payload);
 
-  // Project 3D grid coordinates (col, row, heightPx) -> 2D screen coordinates
-  const isoProject = (col, row, heightPx = 0) => ({
-    x: originX + col * ux - row * rx,
-    y: originY + col * uy + row * ry - heightPx,
-  });
+  const cellCenter = (col, row) => {
+    const step = cellSize + cellGap;
+    return {
+      x: boardPadX + col * step + cellSize * 0.5,
+      y: boardPadTop + row * step + cellSize * 0.5,
+    };
+  };
 
-  // Sample interpolated rooftop elevation at fractional grid coordinate (col, row)
-  const sampleSurfaceHeight = (col, row) => {
+  const samplePillarHeight = (col, row) => {
     const c0 = Math.max(0, Math.min(cols - 1, Math.floor(col)));
     const r0 = Math.max(0, Math.min(rows - 1, Math.floor(row)));
     const c1 = Math.max(0, Math.min(cols - 1, Math.ceil(col)));
@@ -144,7 +145,7 @@
     const fc = col - Math.floor(col);
     const fr = row - Math.floor(row);
 
-    const h00 = grid[r0]?.[c0]?.displayH ?? unit * LEVEL_HEIGHT_MULT[0];
+    const h00 = grid[r0]?.[c0]?.displayH ?? 0;
     const h10 = grid[r0]?.[c1]?.displayH ?? h00;
     const h01 = grid[r1]?.[c0]?.displayH ?? h00;
     const h11 = grid[r1]?.[c1]?.displayH ?? h00;
@@ -236,12 +237,12 @@
     cycleStartedAt = performance.now();
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        if (grid[r][c]) {
-          grid[r][c].level = grid[r][c].baseLevel;
-          grid[r][c].pop = 0;
-          if (instantHeights || prefersReducedMotion) {
-            grid[r][c].displayH = unit * LEVEL_HEIGHT_MULT[grid[r][c].level];
-          }
+        const cell = grid[r][c];
+        if (!cell) continue;
+        cell.level = cell.baseLevel;
+        cell.pop = 0;
+        if (instantHeights || prefersReducedMotion) {
+          cell.displayH = cellSize * PILLAR_HEIGHT_MULT[cell.level];
         }
       }
     }
@@ -252,8 +253,8 @@
     }
     prevSnake = snake.map((s) => ({ ...s }));
     particles = [];
-    botAngle = Math.atan2(uy, ux);
-    targetBotAngle = botAngle;
+    botAngle = 0;
+    targetBotAngle = 0;
     eatFlash = 0;
     targetQueue = buildWaypoints();
     currentPath = [];
@@ -273,24 +274,26 @@
   };
 
   const spawnEatBurst = (row, col, level, heightPx) => {
-    const pt = isoProject(col + 0.42, row + 0.42, heightPx + 2);
+    const center = cellCenter(col, row);
+    const ox = center.x;
+    const oy = center.y - heightPx;
     const count = 9 + Math.min(5, level);
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-      const spd = (0.9 + Math.random() * 1.9) * (unit / 14);
+      const spd = (0.95 + Math.random() * 1.9) * (cellSize / 12);
       particles.push({
-        x: pt.x,
-        y: pt.y,
+        x: ox,
+        y: oy,
         vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd * 0.65 - (1.2 + Math.random() * 1.7) * (unit / 14),
-        size: 1.5 + Math.random() * 2.0,
+        vy: Math.sin(a) * spd * 0.72 - (1.0 + Math.random() * 1.4) * (cellSize / 12),
+        size: 1.5 + Math.random() * 1.9,
         life: 1,
-        decay: 0.032 + Math.random() * 0.024,
+        decay: 0.036 + Math.random() * 0.024,
         bright: i % 3 === 0,
       });
     }
-    if (particles.length > 96) {
-      particles.splice(0, particles.length - 96);
+    if (particles.length > 90) {
+      particles.splice(0, particles.length - 90);
     }
   };
 
@@ -317,13 +320,10 @@
 
     prevSnake = snake.map((s) => ({ ...s }));
     const nextHead = currentPath.shift();
-    const dc = nextHead.col - snake[0].col;
-    const dr = nextHead.row - snake[0].row;
-    if (dc !== 0 || dr !== 0) {
-      // Compute projected 2D screen direction along isometric axes
-      const screenDx = dc * ux - dr * rx;
-      const screenDy = dc * uy + dr * ry;
-      targetBotAngle = Math.atan2(screenDy, screenDx);
+    const dx = nextHead.col - snake[0].col;
+    const dy = nextHead.row - snake[0].row;
+    if (dx !== 0 || dy !== 0) {
+      targetBotAngle = Math.atan2(dy, dx);
     }
 
     snake.unshift(nextHead);
@@ -332,7 +332,7 @@
     const cell = grid[nextHead.row]?.[nextHead.col];
     if (cell && cell.level > 0) {
       const eatenLevel = cell.level;
-      const eatenH = cell.displayH || unit * LEVEL_HEIGHT_MULT[eatenLevel];
+      const eatenH = cell.displayH || cellSize * PILLAR_HEIGHT_MULT[eatenLevel];
       cell.level = 0;
       cell.pop = 1;
       eatFlash = 1;
@@ -346,34 +346,45 @@
     }
   };
 
+  const drawRoundedRect = (x, y, w, h, r) => {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  };
+
   const layoutCanvas = () => {
     const availableWidth = Math.max(280, stage.clientWidth);
-    const spanUnitsX = cols * 0.9 + rows * 0.56 + 1.4;
-    const isNarrow = availableWidth < 580;
-    const minUnit = isNarrow ? 11.4 : 12.6;
-    const maxUnit = 19.2;
+    const minCell = 9.5;
+    const gapRatio = 0.3;
+    const rawStep = (availableWidth - 16) / (cols + (cols - 1) * gapRatio);
 
-    unit = Math.max(minUnit, Math.min(maxUnit, (availableWidth - 28) / spanUnitsX));
-    ux = unit * 0.9;
-    uy = unit * 0.16;
-    rx = unit * 0.56;
-    ry = unit * 0.52;
-    plinthDepth = Math.max(6, unit * 0.48);
+    if (rawStep < minCell) {
+      cellSize = minCell;
+      cellGap = 3.5;
+    } else {
+      cellGap = Math.max(3.5, Math.min(5.5, Math.round(rawStep * 0.25)));
+      cellSize = Math.floor((availableWidth - 16 - (cols - 1) * cellGap) / cols);
+      cellSize = Math.max(minCell, Math.min(17, cellSize));
+    }
 
-    const maxTowerH = unit * LEVEL_HEIGHT_MULT[4];
-    const padX = Math.max(14, unit * 0.95);
-    const padTop = Math.max(16, unit * 1.15);
-    const padBottom = Math.max(16, unit * 1.15);
+    sideDepthX = Math.max(2.2, cellSize * 0.22);
+    sideDepthY = Math.max(1.6, cellSize * 0.14);
 
-    const gridW = cols * ux + rows * rx;
-    const gridH = cols * uy + rows * ry;
+    const maxPillarH = cellSize * PILLAR_HEIGHT_MULT[4];
+    boardPadTop = Math.ceil(maxPillarH + cellSize * 0.85);
+    boardPadBottom = Math.ceil(cellSize * 0.75);
 
-    const cssW = Math.max(availableWidth, Math.ceil(gridW + padX * 2));
-    const cssH = Math.ceil(gridH + maxTowerH + plinthDepth + padTop + padBottom);
+    const totalGridW = cols * cellSize + (cols - 1) * cellGap + sideDepthX;
+    const totalGridH = rows * cellSize + (rows - 1) * cellGap;
 
-    const extraX = Math.max(0, (cssW - (gridW + padX * 2)) * 0.5);
-    originX = padX + extraX + rows * rx;
-    originY = padTop + maxTowerH;
+    const cssW = Math.max(availableWidth, Math.ceil(totalGridW + 16));
+    const cssH = Math.ceil(totalGridH + boardPadTop + boardPadBottom);
+    boardPadX = Math.max(8, Math.floor((cssW - totalGridW) * 0.5));
 
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.style.width = `${cssW}px`;
@@ -382,163 +393,79 @@
     canvas.height = Math.round(cssH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Sync heights smoothly if resized while static
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const cell = grid[r]?.[c];
         if (cell && (prefersReducedMotion || cell.displayH > 0)) {
-          cell.displayH = unit * LEVEL_HEIGHT_MULT[cell.level];
+          cell.displayH = cellSize * PILLAR_HEIGHT_MULT[cell.level];
         }
       }
     }
-
-    // On mobile horizontal-scroll view, start framed nicely near the active/recent skyline
-    if (!hasAutoScrolledMobile && cssW > availableWidth + 24) {
-      hasAutoScrolledMobile = true;
-      stage.scrollLeft = Math.round((cssW - availableWidth) * 0.52);
-    }
   };
 
-  const fillQuad = (p0, p1, p2, p3, fillStyle, strokeStyle = null, lineWidth = 0.75) => {
-    ctx.beginPath();
-    ctx.moveTo(p0.x, p0.y);
-    ctx.lineTo(p1.x, p1.y);
-    ctx.lineTo(p2.x, p2.y);
-    ctx.lineTo(p3.x, p3.y);
-    ctx.closePath();
-    ctx.fillStyle = fillStyle;
-    ctx.fill();
-    if (strokeStyle) {
-      ctx.strokeStyle = strokeStyle;
-      ctx.lineWidth = lineWidth;
-      ctx.stroke();
-    }
-  };
+  // Render an extruded 3D neon pillar rising vertically from its clean grid coordinate
+  const drawNeonPillar = (x, y, size, h, level, isDark, isHovered, pop) => {
+    const pal = (isDark ? PALETTE_DARK : PALETTE_LIGHT)[level];
+    if (!pal) return;
 
-  const drawPlinth = (isDark) => {
-    const m = 0.46;
-    const cMin = -m;
-    const cMax = cols + m - 0.18;
-    const rMin = -m;
-    const rMax = rows + m - 0.18;
+    const pad = Math.max(0.5, size * 0.04);
+    const w = size - pad * 2;
+    const bx = x + pad;
+    const by = y + pad;
+    const topY = by - h;
+    const radius = Math.max(2, w * 0.22);
 
-    const T0 = isoProject(cMin, rMin, 0);
-    const T1 = isoProject(cMax, rMin, 0);
-    const T2 = isoProject(cMax, rMax, 0);
-    const T3 = isoProject(cMin, rMax, 0);
-
-    const B1 = { x: T1.x, y: T1.y + plinthDepth };
-    const B2 = { x: T2.x, y: T2.y + plinthDepth };
-    const B3 = { x: T3.x, y: T3.y + plinthDepth };
-
-    // Soft floating drop shadow beneath the 3D architectural slab
+    // Subtle soft ground shadow cast slightly down-right on the matrix floor
     ctx.save();
-    ctx.shadowColor = isDark ? "rgba(0, 0, 0, 0.65)" : "rgba(20, 22, 19, 0.16)";
-    ctx.shadowBlur = isDark ? 24 : 16;
-    ctx.shadowOffsetY = isDark ? 10 : 7;
-    fillQuad(
-      { x: T0.x, y: T0.y + plinthDepth * 0.65 },
-      { x: B1.x, y: B1.y + 1 },
-      { x: B2.x, y: B2.y + 1 },
-      { x: B3.x, y: B3.y + 1 },
-      isDark ? "rgba(4, 7, 4, 0.55)" : "rgba(20, 22, 19, 0.08)"
-    );
+    ctx.fillStyle = isDark ? "rgba(0, 0, 0, 0.44)" : "rgba(20, 22, 19, 0.11)";
+    drawRoundedRect(bx + sideDepthX * 0.85, by + sideDepthY * 0.9, w, w * 0.92, radius);
+    ctx.fill();
     ctx.restore();
 
-    // Base plinth side skirts (front-left & front-right)
-    fillQuad(
-      T3,
-      T2,
-      B2,
-      B3,
-      isDark ? "#0d120c" : "#cfd7c9"
-    );
-    fillQuad(
-      T1,
-      T2,
-      B2,
-      B1,
-      isDark ? "#080b07" : "#bec8b7"
-    );
-
-    // Top deck surface of the isometric plinth
-    fillQuad(
-      T0,
-      T1,
-      T2,
-      T3,
-      isDark ? "#131912" : "#ecefe9",
-      isDark ? "rgba(163, 220, 52, 0.22)" : "rgba(20, 22, 19, 0.11)",
-      1
-    );
-
-    // Subtle specular bevel along the front crest of the plinth
+    // Right 3D oblique bevel face (connects top-right edge to base-right edge)
     ctx.beginPath();
-    ctx.moveTo(T3.x, T3.y);
-    ctx.lineTo(T2.x, T2.y);
-    ctx.lineTo(T1.x, T1.y);
-    ctx.strokeStyle = isDark ? "rgba(196, 255, 77, 0.18)" : "rgba(255, 255, 255, 0.78)";
-    ctx.lineWidth = 1;
+    ctx.moveTo(bx + w - 0.5, topY + radius * 0.4);
+    ctx.lineTo(bx + w + sideDepthX, topY + sideDepthY + radius * 0.4);
+    ctx.lineTo(bx + w + sideDepthX, by + w - radius * 0.35 + sideDepthY);
+    ctx.lineTo(bx + w - 0.5, by + w - radius * 0.35);
+    ctx.closePath();
+    ctx.fillStyle = pal.side;
+    ctx.fill();
+
+    // Front vertical extruded pillar body
+    ctx.beginPath();
+    ctx.moveTo(bx, topY + w * 0.5);
+    ctx.lineTo(bx + w, topY + w * 0.5);
+    ctx.lineTo(bx + w, by + w - radius * 0.35);
+    ctx.quadraticCurveTo(bx + w, by + w, bx + w - radius * 0.5, by + w);
+    ctx.lineTo(bx + radius * 0.5, by + w);
+    ctx.quadraticCurveTo(bx, by + w, bx, by + w - radius * 0.35);
+    ctx.closePath();
+    ctx.fillStyle = pal.front;
+    ctx.fill();
+
+    // Illuminated top cap face
+    ctx.save();
+    if (isDark && level >= 3) {
+      ctx.shadowColor = pal.glow;
+      ctx.shadowBlur = level === 4 ? 12 : 7;
+    }
+    drawRoundedRect(bx, topY, w, w, radius);
+    ctx.fillStyle = pal.top;
+    ctx.fill();
+    ctx.restore();
+
+    // Crisp specular top highlight rim
+    drawRoundedRect(bx + 0.5, topY + 0.5, w - 1, w - 1, Math.max(1.5, radius - 0.4));
+    ctx.strokeStyle = isHovered
+      ? isDark ? "#ffffff" : "#141613"
+      : pop > 0.05
+        ? `rgba(218, 255, 115, ${Math.min(1, pop).toFixed(2)})`
+        : isDark
+          ? level === 4 ? "rgba(240, 255, 185, 0.7)" : "rgba(255, 255, 255, 0.16)"
+          : "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = isHovered ? 1.5 : 0.9;
     ctx.stroke();
-  };
-
-  const drawTower = (cell, r, c, h, isDark, palette, isHovered) => {
-    const s = 0.78; // crisp gap between adjacent 3D towers
-    const c0 = c + 0.02;
-    const r0 = r + 0.02;
-    const c1 = c0 + s;
-    const r1 = r0 + s;
-
-    // Base corners (z = 0)
-    const B1 = isoProject(c1, r0, 0);
-    const B2 = isoProject(c1, r1, 0);
-    const B3 = isoProject(c0, r1, 0);
-
-    // Elevated top corners (z = h)
-    const T0 = isoProject(c0, r0, h);
-    const T1 = isoProject(c1, r0, h);
-    const T2 = isoProject(c1, r1, h);
-    const T3 = isoProject(c0, r1, h);
-
-    const colors = palette[cell.level] || palette[0];
-
-    // Front-left face (slightly brighter side light)
-    fillQuad(T3, T2, B2, B3, colors.left);
-    // Front-right face (deeper shadow side)
-    fillQuad(T1, T2, B2, B1, colors.right);
-
-    // Top diamond rooftop face
-    let topStroke = null;
-    let topStrokeW = 0.75;
-    if (isHovered) {
-      topStroke = isDark ? "#ffffff" : "#141613";
-      topStrokeW = 1.6;
-    } else if (cell.pop > 0.05) {
-      topStroke = isDark
-        ? `rgba(220, 255, 120, ${Math.min(1, cell.pop).toFixed(2)})`
-        : `rgba(119, 182, 20, ${Math.min(1, cell.pop).toFixed(2)})`;
-      topStrokeW = 1.5;
-    } else if (isDark && cell.level >= 3) {
-      topStroke = cell.level === 4 ? "rgba(235, 255, 165, 0.55)" : "rgba(186, 245, 76, 0.28)";
-    } else if (!isDark && cell.level >= 2) {
-      topStroke = "rgba(255, 255, 255, 0.34)";
-    }
-
-    fillQuad(T0, T1, T2, T3, colors.top, topStroke, topStrokeW);
-
-    // Subtle neon roof flash right when eaten
-    if (cell.pop > 0.05) {
-      fillQuad(
-        T0,
-        T1,
-        T2,
-        T3,
-        isDark
-          ? `rgba(210, 255, 102, ${(cell.pop * 0.42).toFixed(3)})`
-          : `rgba(163, 220, 52, ${(cell.pop * 0.45).toFixed(3)})`
-      );
-      cell.pop = Math.max(0, cell.pop - 0.055);
-    }
   };
 
   const render = (now) => {
@@ -565,46 +492,80 @@
       lastStepAt = now;
     }
 
+    const step = cellSize + cellGap;
     const isDarkTheme = document.documentElement.getAttribute("data-theme") === "dark";
-    const palette = isDarkTheme ? PALETTE_DARK : PALETTE_LIGHT;
-
-    // 1. Draw floating 3D isometric platform plinth
-    drawPlinth(isDarkTheme);
-
-    // 2. Draw all 3D contribution towers strictly back-to-front (exact Painter's order)
     const elapsedSinceReset = (now - cycleStartedAt) * 0.001;
+    const dotRadius = Math.max(1.7, cellSize * 0.16);
+
+    // 1. Pass 1 — Subtle precision micro-dot matrix on the floor (empty days stay super airy & clean)
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const cell = grid[r][c];
         if (!cell) continue;
 
-        const baseTarget = unit * LEVEL_HEIGHT_MULT[cell.level];
-        const waveReady = prefersReducedMotion || elapsedSinceReset > c * 0.011 + r * 0.02;
+        const cx = boardPadX + c * step + cellSize * 0.5;
+        const cy = boardPadTop + r * step + cellSize * 0.5;
+        const isHovered = hoveredCell && hoveredCell.row === r && hoveredCell.col === c;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, isHovered && cell.level === 0 ? dotRadius * 1.85 : dotRadius, 0, Math.PI * 2);
+        if (cell.pop > 0.04 && cell.level === 0) {
+          ctx.fillStyle = isDarkTheme
+            ? `rgba(198, 255, 79, ${(0.25 + cell.pop * 0.75).toFixed(2)})`
+            : `rgba(119, 182, 20, ${(0.3 + cell.pop * 0.65).toFixed(2)})`;
+          cell.pop = Math.max(0, cell.pop - 0.055);
+        } else if (isHovered && cell.level === 0) {
+          ctx.fillStyle = isDarkTheme ? "#e8f2e4" : "#141613";
+        } else {
+          ctx.fillStyle = isDarkTheme
+            ? "rgba(210, 228, 202, 0.14)"
+            : "rgba(20, 22, 19, 0.13)";
+        }
+        ctx.fill();
+      }
+    }
+
+    // 2. Pass 2 — 3D Extruded Neon Pillars drawn top-row -> bottom-row so front pillars cleanly overlap behind ones
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = grid[r][c];
+        if (!cell) continue;
+
+        const baseTarget = cellSize * PILLAR_HEIGHT_MULT[cell.level];
+        const waveReady = prefersReducedMotion || elapsedSinceReset > c * 0.01 + r * 0.018;
         const breathe =
           !prefersReducedMotion && cell.level >= 2
-            ? Math.sin(now * 0.0023 + c * 0.32 + r * 0.65) * unit * 0.05 * (cell.level / 4)
+            ? Math.sin(now * 0.0024 + c * 0.3 + r * 0.6) * cellSize * 0.06 * (cell.level / 4)
             : 0;
-        const targetH = waveReady ? Math.max(unit * 0.12, baseTarget + breathe) : unit * 0.12;
+        const targetH = waveReady ? Math.max(0, baseTarget + breathe) : 0;
 
         if (prefersReducedMotion) {
           cell.displayH = baseTarget;
         } else {
-          cell.displayH += (targetH - cell.displayH) * 0.17;
+          cell.displayH += (targetH - cell.displayH) * 0.18;
         }
 
-        const isHovered = hoveredCell && hoveredCell.row === r && hoveredCell.col === c;
-        drawTower(cell, r, c, cell.displayH, isDarkTheme, palette, isHovered);
+        if (cell.displayH > 0.6 || cell.level > 0) {
+          const x = boardPadX + c * step;
+          const y = boardPadTop + r * step;
+          const isHovered = hoveredCell && hoveredCell.row === r && hoveredCell.col === c;
+          const drawLevel = cell.level > 0 ? cell.level : 1;
+          drawNeonPillar(x, y, cellSize, cell.displayH, drawLevel, isDarkTheme, isHovered, cell.pop);
+          if (cell.pop > 0 && cell.level > 0) {
+            cell.pop = Math.max(0, cell.pop - 0.055);
+          }
+        }
       }
     }
 
-    // 3. Draw 3D fountain neon eat-burst particles
+    // 3. Draw 3D neon eat-burst sparks
     if (!prefersReducedMotion && particles.length > 0) {
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vx *= 0.94;
-        p.vy = p.vy * 0.94 + 0.075; // subtle 3D gravity arc
+        p.vx *= 0.93;
+        p.vy = p.vy * 0.93 + 0.068;
         p.life -= p.decay;
         if (p.life <= 0) {
           particles.splice(i, 1);
@@ -626,42 +587,45 @@
       }
     }
 
-    // 4. Draw Cyber Serpent / Digital Dragon gliding over the 3D skyline rooftops
+    // 4. Draw Cyber Serpent / Digital Dragon gliding over the micro-dot matrix & climbing 3D neon pillars
     if (!prefersReducedMotion && snake.length > 0) {
       const angleDiff =
         ((targetBotAngle - botAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       botAngle += angleDiff * 0.28;
       if (eatFlash > 0) eatFlash = Math.max(0, eatFlash - 0.08);
 
-      const s = unit * 0.86;
-      const hoverLift = unit * 0.36;
-
       const pts = snake.map((cur, idx) => {
         const prev = prevSnake[idx] || cur;
         const ic = prev.col + (cur.col - prev.col) * t;
         const ir = prev.row + (cur.row - prev.row) * t;
-        const surfaceH = sampleSurfaceHeight(ic, ir);
-        const bob = Math.sin(now * 0.008 - idx * 0.7) * (unit * 0.06);
-        const pos = isoProject(ic + 0.42, ir + 0.42, surfaceH + hoverLift + bob);
-        const shadow = isoProject(ic + 0.42, ir + 0.42, surfaceH + 1);
-        return { x: pos.x, y: pos.y, sx: shadow.x, sy: shadow.y };
+        const lift = samplePillarHeight(ic, ir);
+        const bob = Math.sin(now * 0.008 - idx * 0.65) * (cellSize * 0.05);
+        const cPos = cellCenter(ic, ir);
+        return {
+          x: cPos.x,
+          y: cPos.y - lift - (lift > 2 ? cellSize * 0.14 : 0) + bob,
+          gx: cPos.x,
+          gy: cPos.y + 1,
+          lift,
+        };
       });
 
-      // Projected rooftop contact shadows beneath the hovering dragon
+      // Soft contact shadow on the matrix floor when dragon elevates over a 3D pillar
       for (let i = pts.length - 1; i >= 0; i--) {
         const p = pts[i];
+        if (p.lift < 2) continue;
         const ratio = 1 - i / pts.length;
         ctx.save();
         ctx.fillStyle = isDarkTheme
-          ? `rgba(0, 0, 0, ${(0.22 + ratio * 0.24).toFixed(2)})`
-          : `rgba(20, 22, 19, ${(0.12 + ratio * 0.14).toFixed(2)})`;
+          ? `rgba(0, 0, 0, ${(0.22 + ratio * 0.22).toFixed(2)})`
+          : `rgba(20, 22, 19, ${(0.1 + ratio * 0.12).toFixed(2)})`;
         ctx.beginPath();
-        ctx.ellipse(p.sx, p.sy, s * (0.28 + ratio * 0.22), s * (0.14 + ratio * 0.1), 0, 0, Math.PI * 2);
+        ctx.ellipse(p.gx, p.gy, cellSize * (0.28 + ratio * 0.18), cellSize * (0.14 + ratio * 0.08), 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // Continuous tapered glowing spine
+      // Tapered glowing spine
       if (pts.length > 1) {
         for (let i = pts.length - 1; i >= 1; i--) {
           const p0 = pts[i - 1];
@@ -672,24 +636,24 @@
           ctx.moveTo(p0.x, p0.y);
           ctx.lineTo(p1.x, p1.y);
           ctx.strokeStyle = isDarkTheme
-            ? `rgba(176, 244, 56, ${0.32 + ratio * 0.56})`
-            : `rgba(20, 22, 19, ${0.28 + ratio * 0.6})`;
-          ctx.lineWidth = Math.max(1.8, s * (0.18 + ratio * 0.3));
+            ? `rgba(176, 244, 56, ${0.3 + ratio * 0.56})`
+            : `rgba(20, 22, 19, ${0.26 + ratio * 0.62})`;
+          ctx.lineWidth = Math.max(1.6, cellSize * (0.18 + ratio * 0.3));
           ctx.lineCap = "round";
           ctx.stroke();
           ctx.restore();
         }
       }
 
-      // Cyber diamond-scale body segments
+      // Diamond cyber-scale body segments
       for (let i = pts.length - 1; i >= 1; i--) {
         const pt = pts[i];
         const nextPt = pts[i - 1];
         const segAngle = Math.atan2(nextPt.y - pt.y, nextPt.x - pt.x);
         const ratio = 1 - i / pts.length;
-        const len = s * (0.34 + ratio * 0.34);
-        const wid = s * (0.21 + ratio * 0.23);
-        const alpha = Math.max(0.42, 0.96 - i * 0.12);
+        const len = cellSize * (0.34 + ratio * 0.34);
+        const wid = cellSize * (0.2 + ratio * 0.24);
+        const alpha = Math.max(0.4, 0.95 - i * 0.13);
 
         ctx.save();
         ctx.translate(pt.x, pt.y);
@@ -702,13 +666,13 @@
         ctx.closePath();
 
         if (isDarkTheme) {
-          ctx.fillStyle = `rgba(14, 23, 14, ${Math.min(1, alpha + 0.15)})`;
+          ctx.fillStyle = `rgba(15, 24, 15, ${Math.min(1, alpha + 0.15)})`;
           ctx.shadowColor = "rgba(184, 255, 60, 0.58)";
           ctx.shadowBlur = 7;
           ctx.fill();
           ctx.shadowBlur = 0;
           ctx.strokeStyle = `rgba(196, 255, 77, ${alpha})`;
-          ctx.lineWidth = Math.max(1.0, s * 0.085);
+          ctx.lineWidth = Math.max(1.0, cellSize * 0.085);
           ctx.stroke();
         } else {
           ctx.fillStyle = `rgba(20, 22, 19, ${alpha})`;
@@ -717,15 +681,16 @@
           ctx.moveTo(len * 0.55, 0);
           ctx.lineTo(-len * 0.35, 0);
           ctx.strokeStyle = `rgba(163, 220, 52, ${alpha})`;
-          ctx.lineWidth = Math.max(1.1, s * 0.11);
+          ctx.lineWidth = Math.max(1.1, cellSize * 0.11);
           ctx.lineCap = "round";
           ctx.stroke();
         }
         ctx.restore();
       }
 
-      // Cyber Serpent / Digital Dragon Head
+      // Cyber Serpent Head
       const head = pts[0];
+      const s = cellSize;
       const tongueFlick =
         eatFlash > 0.12 || Math.sin(now * 0.0065) > 0.91 ? 1 : 0;
 
@@ -751,13 +716,13 @@
         ctx.restore();
       }
 
-      // Swept-back cyber dragon horns
+      // Swept horns
       ctx.save();
       ctx.fillStyle = isDarkTheme ? "#c4ff4d" : "#77b614";
       ctx.shadowColor = isDarkTheme
         ? "rgba(196, 255, 77, 0.85)"
         : "rgba(119, 182, 20, 0.35)";
-      ctx.shadowBlur = isDarkTheme ? 9 : 3;
+      ctx.shadowBlur = isDarkTheme ? 8 : 3;
       ctx.beginPath();
       ctx.moveTo(-s * 0.1, -s * 0.36);
       ctx.lineTo(-s * 0.86, -s * 0.64);
@@ -772,7 +737,7 @@
       ctx.fill();
       ctx.restore();
 
-      // Pointed polygonal head
+      // Head silhouette
       ctx.beginPath();
       ctx.moveTo(s * 0.78, 0);
       ctx.lineTo(s * 0.26, -s * 0.44);
@@ -784,9 +749,9 @@
 
       ctx.fillStyle = isDarkTheme ? "#101a10" : "#141613";
       ctx.shadowColor = isDarkTheme
-        ? `rgba(196, 255, 77, ${0.82 + eatFlash * 0.18})`
-        : "rgba(119, 182, 20, 0.44)";
-      ctx.shadowBlur = isDarkTheme ? 14 + eatFlash * 6 : 7;
+        ? `rgba(196, 255, 77, ${0.8 + eatFlash * 0.2})`
+        : "rgba(119, 182, 20, 0.42)";
+      ctx.shadowBlur = isDarkTheme ? 13 + eatFlash * 6 : 7;
       ctx.fill();
       ctx.shadowBlur = 0;
 
@@ -795,18 +760,18 @@
       ctx.lineJoin = "round";
       ctx.stroke();
 
-      // Crown crest
+      // Crown ridge
       ctx.beginPath();
       ctx.moveTo(s * 0.38, 0);
       ctx.lineTo(-s * 0.34, 0);
       ctx.strokeStyle = isDarkTheme
         ? "rgba(196, 255, 77, 0.55)"
-        : "rgba(163, 220, 52, 0.68)";
+        : "rgba(163, 220, 52, 0.65)";
       ctx.lineWidth = Math.max(1.0, s * 0.08);
       ctx.lineCap = "round";
       ctx.stroke();
 
-      // Slanted glowing eyes
+      // Glowing slanted eyes
       ctx.fillStyle =
         eatFlash > 0.3 ? "#ffffff" : isDarkTheme ? "#e8ff78" : "#b4f13e";
       ctx.shadowColor = isDarkTheme ? "#c4ff4d" : "#8bc820";
@@ -846,40 +811,28 @@
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   };
 
-  // Accurate 3D isometric picking: check nearest cell front-to-back accounting for tower height
-  const pickCellAt = (mx, my) => {
-    const det = ux * ry + uy * rx;
-    if (Math.abs(det) < 1e-6) return null;
-
-    // First test elevated towers front-to-back by testing their bounding diamond at top height
-    for (let r = rows - 1; r >= 0; r--) {
-      for (let c = cols - 1; c >= 0; c--) {
-        const cell = grid[r]?.[c];
-        if (!cell) continue;
-        const h = cell.displayH || unit * LEVEL_HEIGHT_MULT[cell.level];
-        const dx = mx - originX;
-        const dy = my - (originY - h);
-        const fc = (dx * ry + dy * rx) / det;
-        const fr = (-dx * uy + dy * ux) / det;
-        if (fc >= c && fc <= c + 0.85 && fr >= r && fr <= r + 0.85) {
-          return cell;
-        }
-      }
-    }
-
-    // Fallback to base plane pick
-    const dx = mx - originX;
-    const dy = my - originY;
-    const col = Math.floor((dx * ry + dy * rx) / det);
-    const row = Math.floor((-dx * uy + dy * ux) / det);
-    return grid[row]?.[col] || null;
-  };
-
   canvas.addEventListener("mousemove", (e) => {
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
-    const cell = pickCellAt(mx, my);
+    const step = cellSize + cellGap;
+
+    const col = Math.floor((mx - boardPadX) / step);
+    let cell = null;
+
+    // Check elevated pillars in this column front-to-back first
+    if (col >= 0 && col < cols) {
+      for (let r = rows - 1; r >= 0; r--) {
+        const candidate = grid[r]?.[col];
+        if (!candidate) continue;
+        const baseY = boardPadTop + r * step;
+        const topY = baseY - (candidate.displayH || 0);
+        if (my >= topY - 2 && my <= baseY + cellSize + 2) {
+          cell = candidate;
+          break;
+        }
+      }
+    }
 
     if (!cell) {
       hoveredCell = null;
