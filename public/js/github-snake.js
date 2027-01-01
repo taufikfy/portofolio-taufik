@@ -381,21 +381,31 @@
         ctx.arc(cx, cy, segR, 0, Math.PI * 2);
 
         if (i === 0) {
-          ctx.fillStyle = "#141613";
-          ctx.shadowColor = "rgba(139, 200, 32, 0.55)";
-          ctx.shadowBlur = 10;
+          ctx.fillStyle = isDarkTheme ? "#c4ff4d" : "#141613";
+          ctx.shadowColor = isDarkTheme
+            ? "rgba(180, 255, 64, 0.88)"
+            : "rgba(139, 200, 32, 0.55)";
+          ctx.shadowBlur = isDarkTheme ? 14 : 10;
           ctx.fill();
           ctx.shadowBlur = 0;
 
-          // Bright lime accent core on snake head
+          // Bright core dot on snake head
           ctx.beginPath();
           ctx.arc(cx, cy, Math.max(2, segR * 0.42), 0, Math.PI * 2);
-          ctx.fillStyle = "#a3dc34";
+          ctx.fillStyle = isDarkTheme ? "#ffffff" : "#a3dc34";
           ctx.fill();
         } else {
           const alpha = Math.max(0.36, 0.92 - i * 0.13);
-          ctx.fillStyle = `rgba(20, 22, 19, ${alpha})`;
-          ctx.fill();
+          if (isDarkTheme) {
+            ctx.fillStyle = `rgba(176, 242, 58, ${alpha})`;
+            ctx.shadowColor = "rgba(163, 220, 52, 0.38)";
+            ctx.shadowBlur = 6;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          } else {
+            ctx.fillStyle = `rgba(20, 22, 19, ${alpha})`;
+            ctx.fill();
+          }
         }
       }
     }
