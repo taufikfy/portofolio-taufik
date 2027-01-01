@@ -25,9 +25,74 @@
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  // Map grid[row][col] -> { date, baseLevel, level }
   let grid = [];
   let activeCoords = [];
+  let cycleStartedAt = performance.now();
+
+  // Isometric 3D height multipliers per contribution intensity level (0..4)
+  const LEVEL_HEIGHT_MULT = [0.14, 0.68, 1.32, 1.98, 2.66];
+
+  // 3-face shading palettes (top, left-front, right-front) for Dark & Light mode
+  const PALETTE_DARK = [
+    { top: "#1e261d", left: "#151c14", right: "#10150f" }, // 0 - base pad
+    { top: "#38631d", left: "#284914", right: "#1e370f" }, // 1 - low
+    { top: "#62a619", left: "#487e11", right: "#365f0c" }, // 2 - medium
+    { top: "#8fd924", left: "#6ba817", right: "#528211" }, // 3 - high
+    { top: "#c6ff4f", left: "#95cf26", right: "#71a11a" }, // 4 - skyline peak
+  ];
+
+  const PALETTE_LIGHT = [
+    { top: "#e3e8e0", left: "#d1d9cc", right: "#c0cab9" }, // 0 - base pad
+    { top: "#c7ea86", left: "#a7d05f", right: "#8db846" }, // 1 - low
+    { top: "#9bd62d", left: "#7eb61d", right: "#669813" }, // 2 - medium
+    { top: "#6ea912", left: "#55870c", right: "#426c08" }, // 3 - high
+    { top: "#427d0b", left: "#316007", right: "#244905" }, // 4 - skyline peak
+  ];
+
+  const LEVEL_LABELS = [
+    "No contributions",
+    "Light activity",
+    "Moderate activity",
+    "High activity",
+    "Very high activity",
+  ];
+
+  const SNAKE_LENGTH = 5;
+  const STEP_MS = 95;
+  const RESET_PAUSE_MS = 1050;
+
+  // Isometric basis & layout metrics
+  let unit = 16;
+  let ux = 14.4;
+  let uy = 2.6;
+  let rx = 9.0;
+  let ry = 8.3;
+  let originX = 80;
+  let originY = 90;
+  let plinthDepth = 8;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  let snake = [];
+  let prevSnake = [];
+  let targetQueue = [];
+  let particles = [];
+  let botAngle = 0;
+  let targetBotAngle = 0;
+  let eatFlash = 0;
+  let currentPath = [];
+  let totalCycleSteps = 1;
+  let completedSteps = 0;
+  let lastStepAt = 0;
+  let resetUntil = 0;
+  let hoveredCell = null;
+  let isVisible = true;
+  let rafId = null;
+  let hasAutoScrolledMobile = false;
+
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let paused = prefersReducedMotion;
+
+  const keyOf = (r, c) => `${r},${c}`;
 
   const hydratePayload = (nextPayload) => {
     cols = Number(nextPayload.cols) || 53;
@@ -47,6 +112,7 @@
           date: String(cell.date || ""),
           baseLevel: level,
           level,
+          displayH: 0,
           pop: 0,
         };
         if (level > 0) {
@@ -63,70 +129,35 @@
 
   hydratePayload(payload);
 
-  // Light & Dark editorial palettes
-  const LEVEL_COLORS_LIGHT = [
-    "#e5e9e2", // 0 - empty
-    "#d4f1a0", // 1 - low
-    "#a3dc34", // 2 - medium
-    "#77b614", // 3 - high
-    "#3f7a0b", // 4 - very high
-  ];
+  // Project 3D grid coordinates (col, row, heightPx) -> 2D screen coordinates
+  const isoProject = (col, row, heightPx = 0) => ({
+    x: originX + col * ux - row * rx,
+    y: originY + col * uy + row * ry - heightPx,
+  });
 
-  const LEVEL_COLORS_DARK = [
-    "#1c231b", // 0 - empty (dark charcoal-moss)
-    "#284517", // 1 - low
-    "#4d8216", // 2 - medium
-    "#7ec01d", // 3 - high
-    "#b4f13e", // 4 - very high
-  ];
+  // Sample interpolated rooftop elevation at fractional grid coordinate (col, row)
+  const sampleSurfaceHeight = (col, row) => {
+    const c0 = Math.max(0, Math.min(cols - 1, Math.floor(col)));
+    const r0 = Math.max(0, Math.min(rows - 1, Math.floor(row)));
+    const c1 = Math.max(0, Math.min(cols - 1, Math.ceil(col)));
+    const r1 = Math.max(0, Math.min(rows - 1, Math.ceil(row)));
+    const fc = col - Math.floor(col);
+    const fr = row - Math.floor(row);
 
-  const getLevelColors = () =>
-    document.documentElement.getAttribute("data-theme") === "dark"
-      ? LEVEL_COLORS_DARK
-      : LEVEL_COLORS_LIGHT;
+    const h00 = grid[r0]?.[c0]?.displayH ?? unit * LEVEL_HEIGHT_MULT[0];
+    const h10 = grid[r0]?.[c1]?.displayH ?? h00;
+    const h01 = grid[r1]?.[c0]?.displayH ?? h00;
+    const h11 = grid[r1]?.[c1]?.displayH ?? h00;
 
-  const LEVEL_LABELS = [
-    "No contributions",
-    "Light activity",
-    "Moderate activity",
-    "High activity",
-    "Very high activity",
-  ];
-
-  const SNAKE_LENGTH = 5;
-  const STEP_MS = 95;
-  const RESET_PAUSE_MS = 900;
-
-  let cellSize = 14;
-  let cellGap = 4;
-  let boardPadX = 0;
-  let boardPadY = 2;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-  let snake = [];
-  let prevSnake = [];
-  let targetQueue = [];
-  let particles = [];
-  let botAngle = 0;
-  let targetBotAngle = 0;
-  let eatFlash = 0;
-  let currentPath = [];
-  let totalCycleSteps = 1;
-  let completedSteps = 0;
-  let lastStepAt = 0;
-  let resetUntil = 0;
-  let hoveredCell = null;
-
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let paused = prefersReducedMotion;
-
-  const keyOf = (r, c) => `${r},${c}`;
+    const top = h00 + (h10 - h00) * fc;
+    const bot = h01 + (h11 - h01) * fc;
+    return top + (bot - top) * fr;
+  };
 
   const buildWaypoints = () => {
     const remaining = activeCoords.map((p) => ({ ...p }));
     const ordered = [];
 
-    // Scenic patrol waypoints ensure lively movement across the full calendar even when few cells are active
     if (remaining.length < 18) {
       const patrolCols = [4, 12, 20, 28, 36, 44, Math.min(cols - 2, 50)];
       patrolCols.forEach((col, idx) => {
@@ -195,19 +226,22 @@
       }
     }
 
-    // Fallback: ignore body collisions if completely boxed in
     if (blockedSet.size > 0) {
       return bfsPath(start, goal, new Set());
     }
     return [];
   };
 
-  const resetCycle = () => {
+  const resetCycle = (instantHeights = false) => {
+    cycleStartedAt = performance.now();
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         if (grid[r][c]) {
           grid[r][c].level = grid[r][c].baseLevel;
           grid[r][c].pop = 0;
+          if (instantHeights || prefersReducedMotion) {
+            grid[r][c].displayH = unit * LEVEL_HEIGHT_MULT[grid[r][c].level];
+          }
         }
       }
     }
@@ -218,13 +252,12 @@
     }
     prevSnake = snake.map((s) => ({ ...s }));
     particles = [];
-    botAngle = 0;
-    targetBotAngle = 0;
+    botAngle = Math.atan2(uy, ux);
+    targetBotAngle = botAngle;
     eatFlash = 0;
     targetQueue = buildWaypoints();
     currentPath = [];
 
-    // Estimate cycle length for smooth progress bar
     let est = 0;
     let cursor = snake[0];
     for (const wp of targetQueue) {
@@ -239,27 +272,25 @@
     }
   };
 
-  const spawnEatBurst = (row, col, level) => {
-    const step = cellSize + cellGap;
-    const ox = boardPadX + col * step + cellSize / 2;
-    const oy = boardPadY + row * step + cellSize / 2;
-    const count = 8 + Math.min(4, level);
+  const spawnEatBurst = (row, col, level, heightPx) => {
+    const pt = isoProject(col + 0.42, row + 0.42, heightPx + 2);
+    const count = 9 + Math.min(5, level);
     for (let i = 0; i < count; i++) {
-      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-      const spd = (1.1 + Math.random() * 1.9) * (cellSize / 12);
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = (0.9 + Math.random() * 1.9) * (unit / 14);
       particles.push({
-        x: ox,
-        y: oy,
+        x: pt.x,
+        y: pt.y,
         vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd,
-        size: 1.5 + Math.random() * 1.8,
+        vy: Math.sin(a) * spd * 0.65 - (1.2 + Math.random() * 1.7) * (unit / 14),
+        size: 1.5 + Math.random() * 2.0,
         life: 1,
-        decay: 0.042 + Math.random() * 0.028,
+        decay: 0.032 + Math.random() * 0.024,
         bright: i % 3 === 0,
       });
     }
-    if (particles.length > 84) {
-      particles.splice(0, particles.length - 84);
+    if (particles.length > 96) {
+      particles.splice(0, particles.length - 96);
     }
   };
 
@@ -267,7 +298,7 @@
     if (resetUntil > 0) {
       if (now >= resetUntil) {
         resetUntil = 0;
-        resetCycle();
+        resetCycle(false);
       }
       return;
     }
@@ -286,10 +317,13 @@
 
     prevSnake = snake.map((s) => ({ ...s }));
     const nextHead = currentPath.shift();
-    const dx = nextHead.col - snake[0].col;
-    const dy = nextHead.row - snake[0].row;
-    if (dx !== 0 || dy !== 0) {
-      targetBotAngle = Math.atan2(dy, dx);
+    const dc = nextHead.col - snake[0].col;
+    const dr = nextHead.row - snake[0].row;
+    if (dc !== 0 || dr !== 0) {
+      // Compute projected 2D screen direction along isometric axes
+      const screenDx = dc * ux - dr * rx;
+      const screenDy = dc * uy + dr * ry;
+      targetBotAngle = Math.atan2(screenDy, screenDx);
     }
 
     snake.unshift(nextHead);
@@ -298,10 +332,11 @@
     const cell = grid[nextHead.row]?.[nextHead.col];
     if (cell && cell.level > 0) {
       const eatenLevel = cell.level;
+      const eatenH = cell.displayH || unit * LEVEL_HEIGHT_MULT[eatenLevel];
       cell.level = 0;
       cell.pop = 1;
       eatFlash = 1;
-      spawnEatBurst(nextHead.row, nextHead.col, eatenLevel);
+      spawnEatBurst(nextHead.row, nextHead.col, eatenLevel, eatenH);
     }
 
     completedSteps += 1;
@@ -311,38 +346,34 @@
     }
   };
 
-  const drawRoundedRect = (x, y, w, h, r) => {
-    const radius = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.arcTo(x + w, y, x + w, y + h, radius);
-    ctx.arcTo(x + w, y + h, x, y + h, radius);
-    ctx.arcTo(x, y + h, x, y, radius);
-    ctx.arcTo(x, y, x + w, y, radius);
-    ctx.closePath();
-  };
-
   const layoutCanvas = () => {
     const availableWidth = Math.max(280, stage.clientWidth);
-    const minCell = 9;
-    const gapRatio = 0.28;
-    const rawStep = availableWidth / (cols + (cols - 1) * gapRatio);
+    const spanUnitsX = cols * 0.9 + rows * 0.56 + 1.4;
+    const isNarrow = availableWidth < 580;
+    const minUnit = isNarrow ? 11.4 : 12.6;
+    const maxUnit = 19.2;
 
-    if (rawStep < minCell) {
-      cellSize = minCell;
-      cellGap = 3;
-    } else {
-      cellGap = Math.max(3, Math.min(5, Math.round(rawStep * 0.24)));
-      cellSize = Math.floor((availableWidth - (cols - 1) * cellGap) / cols);
-      cellSize = Math.max(minCell, Math.min(18, cellSize));
-    }
+    unit = Math.max(minUnit, Math.min(maxUnit, (availableWidth - 28) / spanUnitsX));
+    ux = unit * 0.9;
+    uy = unit * 0.16;
+    rx = unit * 0.56;
+    ry = unit * 0.52;
+    plinthDepth = Math.max(6, unit * 0.48);
 
-    const totalGridW = cols * cellSize + (cols - 1) * cellGap;
-    const totalGridH = rows * cellSize + (rows - 1) * cellGap;
+    const maxTowerH = unit * LEVEL_HEIGHT_MULT[4];
+    const padX = Math.max(14, unit * 0.95);
+    const padTop = Math.max(16, unit * 1.15);
+    const padBottom = Math.max(16, unit * 1.15);
 
-    const cssW = Math.max(availableWidth, totalGridW);
-    const cssH = totalGridH + boardPadY * 2;
-    boardPadX = Math.max(0, Math.floor((cssW - totalGridW) / 2));
+    const gridW = cols * ux + rows * rx;
+    const gridH = cols * uy + rows * ry;
+
+    const cssW = Math.max(availableWidth, Math.ceil(gridW + padX * 2));
+    const cssH = Math.ceil(gridH + maxTowerH + plinthDepth + padTop + padBottom);
+
+    const extraX = Math.max(0, (cssW - (gridW + padX * 2)) * 0.5);
+    originX = padX + extraX + rows * rx;
+    originY = padTop + maxTowerH;
 
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.style.width = `${cssW}px`;
@@ -350,9 +381,172 @@
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Sync heights smoothly if resized while static
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = grid[r]?.[c];
+        if (cell && (prefersReducedMotion || cell.displayH > 0)) {
+          cell.displayH = unit * LEVEL_HEIGHT_MULT[cell.level];
+        }
+      }
+    }
+
+    // On mobile horizontal-scroll view, start framed nicely near the active/recent skyline
+    if (!hasAutoScrolledMobile && cssW > availableWidth + 24) {
+      hasAutoScrolledMobile = true;
+      stage.scrollLeft = Math.round((cssW - availableWidth) * 0.52);
+    }
+  };
+
+  const fillQuad = (p0, p1, p2, p3, fillStyle, strokeStyle = null, lineWidth = 0.75) => {
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.lineTo(p3.x, p3.y);
+    ctx.closePath();
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+    if (strokeStyle) {
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  };
+
+  const drawPlinth = (isDark) => {
+    const m = 0.46;
+    const cMin = -m;
+    const cMax = cols + m - 0.18;
+    const rMin = -m;
+    const rMax = rows + m - 0.18;
+
+    const T0 = isoProject(cMin, rMin, 0);
+    const T1 = isoProject(cMax, rMin, 0);
+    const T2 = isoProject(cMax, rMax, 0);
+    const T3 = isoProject(cMin, rMax, 0);
+
+    const B1 = { x: T1.x, y: T1.y + plinthDepth };
+    const B2 = { x: T2.x, y: T2.y + plinthDepth };
+    const B3 = { x: T3.x, y: T3.y + plinthDepth };
+
+    // Soft floating drop shadow beneath the 3D architectural slab
+    ctx.save();
+    ctx.shadowColor = isDark ? "rgba(0, 0, 0, 0.65)" : "rgba(20, 22, 19, 0.16)";
+    ctx.shadowBlur = isDark ? 24 : 16;
+    ctx.shadowOffsetY = isDark ? 10 : 7;
+    fillQuad(
+      { x: T0.x, y: T0.y + plinthDepth * 0.65 },
+      { x: B1.x, y: B1.y + 1 },
+      { x: B2.x, y: B2.y + 1 },
+      { x: B3.x, y: B3.y + 1 },
+      isDark ? "rgba(4, 7, 4, 0.55)" : "rgba(20, 22, 19, 0.08)"
+    );
+    ctx.restore();
+
+    // Base plinth side skirts (front-left & front-right)
+    fillQuad(
+      T3,
+      T2,
+      B2,
+      B3,
+      isDark ? "#0d120c" : "#cfd7c9"
+    );
+    fillQuad(
+      T1,
+      T2,
+      B2,
+      B1,
+      isDark ? "#080b07" : "#bec8b7"
+    );
+
+    // Top deck surface of the isometric plinth
+    fillQuad(
+      T0,
+      T1,
+      T2,
+      T3,
+      isDark ? "#131912" : "#ecefe9",
+      isDark ? "rgba(163, 220, 52, 0.22)" : "rgba(20, 22, 19, 0.11)",
+      1
+    );
+
+    // Subtle specular bevel along the front crest of the plinth
+    ctx.beginPath();
+    ctx.moveTo(T3.x, T3.y);
+    ctx.lineTo(T2.x, T2.y);
+    ctx.lineTo(T1.x, T1.y);
+    ctx.strokeStyle = isDark ? "rgba(196, 255, 77, 0.18)" : "rgba(255, 255, 255, 0.78)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  };
+
+  const drawTower = (cell, r, c, h, isDark, palette, isHovered) => {
+    const s = 0.78; // crisp gap between adjacent 3D towers
+    const c0 = c + 0.02;
+    const r0 = r + 0.02;
+    const c1 = c0 + s;
+    const r1 = r0 + s;
+
+    // Base corners (z = 0)
+    const B1 = isoProject(c1, r0, 0);
+    const B2 = isoProject(c1, r1, 0);
+    const B3 = isoProject(c0, r1, 0);
+
+    // Elevated top corners (z = h)
+    const T0 = isoProject(c0, r0, h);
+    const T1 = isoProject(c1, r0, h);
+    const T2 = isoProject(c1, r1, h);
+    const T3 = isoProject(c0, r1, h);
+
+    const colors = palette[cell.level] || palette[0];
+
+    // Front-left face (slightly brighter side light)
+    fillQuad(T3, T2, B2, B3, colors.left);
+    // Front-right face (deeper shadow side)
+    fillQuad(T1, T2, B2, B1, colors.right);
+
+    // Top diamond rooftop face
+    let topStroke = null;
+    let topStrokeW = 0.75;
+    if (isHovered) {
+      topStroke = isDark ? "#ffffff" : "#141613";
+      topStrokeW = 1.6;
+    } else if (cell.pop > 0.05) {
+      topStroke = isDark
+        ? `rgba(220, 255, 120, ${Math.min(1, cell.pop).toFixed(2)})`
+        : `rgba(119, 182, 20, ${Math.min(1, cell.pop).toFixed(2)})`;
+      topStrokeW = 1.5;
+    } else if (isDark && cell.level >= 3) {
+      topStroke = cell.level === 4 ? "rgba(235, 255, 165, 0.55)" : "rgba(186, 245, 76, 0.28)";
+    } else if (!isDark && cell.level >= 2) {
+      topStroke = "rgba(255, 255, 255, 0.34)";
+    }
+
+    fillQuad(T0, T1, T2, T3, colors.top, topStroke, topStrokeW);
+
+    // Subtle neon roof flash right when eaten
+    if (cell.pop > 0.05) {
+      fillQuad(
+        T0,
+        T1,
+        T2,
+        T3,
+        isDark
+          ? `rgba(210, 255, 102, ${(cell.pop * 0.42).toFixed(3)})`
+          : `rgba(163, 220, 52, ${(cell.pop * 0.45).toFixed(3)})`
+      );
+      cell.pop = Math.max(0, cell.pop - 0.055);
+    }
   };
 
   const render = (now) => {
+    if (!isVisible) {
+      rafId = null;
+      return;
+    }
+
     const cssW = canvas.width / dpr;
     const cssH = canvas.height / dpr;
     ctx.clearRect(0, 0, cssW, cssH);
@@ -367,51 +561,50 @@
       t = Math.min(1, Math.max(0, (now - lastStepAt) / STEP_MS));
     } else if (!paused && resetUntil > 0 && now >= resetUntil) {
       resetUntil = 0;
-      resetCycle();
+      resetCycle(false);
       lastStepAt = now;
     }
 
-    const step = cellSize + cellGap;
-    const radius = Math.max(2.5, cellSize * 0.24);
     const isDarkTheme = document.documentElement.getAttribute("data-theme") === "dark";
-    const levelColors = getLevelColors();
+    const palette = isDarkTheme ? PALETTE_DARK : PALETTE_LIGHT;
 
-    // Draw calendar grid
+    // 1. Draw floating 3D isometric platform plinth
+    drawPlinth(isDarkTheme);
+
+    // 2. Draw all 3D contribution towers strictly back-to-front (exact Painter's order)
+    const elapsedSinceReset = (now - cycleStartedAt) * 0.001;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const cell = grid[r][c];
         if (!cell) continue;
 
-        const x = boardPadX + c * step;
-        const y = boardPadY + r * step;
+        const baseTarget = unit * LEVEL_HEIGHT_MULT[cell.level];
+        const waveReady = prefersReducedMotion || elapsedSinceReset > c * 0.011 + r * 0.02;
+        const breathe =
+          !prefersReducedMotion && cell.level >= 2
+            ? Math.sin(now * 0.0023 + c * 0.32 + r * 0.65) * unit * 0.05 * (cell.level / 4)
+            : 0;
+        const targetH = waveReady ? Math.max(unit * 0.12, baseTarget + breathe) : unit * 0.12;
 
-        drawRoundedRect(x, y, cellSize, cellSize, radius);
-        ctx.fillStyle = levelColors[cell.level] || levelColors[0];
-        ctx.fill();
-
-        if (cell.pop > 0) {
-          ctx.strokeStyle = `rgba(139, 200, 32, ${cell.pop * 0.85})`;
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-          cell.pop = Math.max(0, cell.pop - 0.06);
+        if (prefersReducedMotion) {
+          cell.displayH = baseTarget;
+        } else {
+          cell.displayH += (targetH - cell.displayH) * 0.17;
         }
 
-        if (hoveredCell && hoveredCell.row === r && hoveredCell.col === c) {
-          ctx.strokeStyle = isDarkTheme ? "#f2f5ef" : "#141613";
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-        }
+        const isHovered = hoveredCell && hoveredCell.row === r && hoveredCell.col === c;
+        drawTower(cell, r, c, cell.displayH, isDarkTheme, palette, isHovered);
       }
     }
 
-    // Draw neon eat-burst particles (tailored contrast for Dark & Light mode)
+    // 3. Draw 3D fountain neon eat-burst particles
     if (!prefersReducedMotion && particles.length > 0) {
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vx *= 0.91;
-        p.vy *= 0.91;
+        p.vx *= 0.94;
+        p.vy = p.vy * 0.94 + 0.075; // subtle 3D gravity arc
         p.life -= p.decay;
         if (p.life <= 0) {
           particles.splice(i, 1);
@@ -420,10 +613,10 @@
         ctx.save();
         ctx.globalAlpha = Math.max(0, p.life);
         ctx.fillStyle = isDarkTheme
-          ? p.bright ? "#ffffff" : "#c4ff4d"
+          ? p.bright ? "#ffffff" : "#c6ff4f"
           : p.bright ? "#141613" : "#67a30f";
         ctx.shadowColor = isDarkTheme
-          ? "rgba(196, 255, 77, 0.9)"
+          ? "rgba(198, 255, 79, 0.9)"
           : "rgba(103, 163, 15, 0.45)";
         ctx.shadowBlur = isDarkTheme ? 8 : 3;
         ctx.beginPath();
@@ -433,25 +626,42 @@
       }
     }
 
-    // Draw smoothly interpolated Cyber Serpent / Digital Dragon + tapered scale tail
+    // 4. Draw Cyber Serpent / Digital Dragon gliding over the 3D skyline rooftops
     if (!prefersReducedMotion && snake.length > 0) {
-      // Smoothly slerp serpent heading angle along shortest arc
       const angleDiff =
         ((targetBotAngle - botAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       botAngle += angleDiff * 0.28;
       if (eatFlash > 0) eatFlash = Math.max(0, eatFlash - 0.08);
 
+      const s = unit * 0.86;
+      const hoverLift = unit * 0.36;
+
       const pts = snake.map((cur, idx) => {
         const prev = prevSnake[idx] || cur;
         const ic = prev.col + (cur.col - prev.col) * t;
         const ir = prev.row + (cur.row - prev.row) * t;
-        return {
-          x: boardPadX + ic * step + cellSize / 2,
-          y: boardPadY + ir * step + cellSize / 2,
-        };
+        const surfaceH = sampleSurfaceHeight(ic, ir);
+        const bob = Math.sin(now * 0.008 - idx * 0.7) * (unit * 0.06);
+        const pos = isoProject(ic + 0.42, ir + 0.42, surfaceH + hoverLift + bob);
+        const shadow = isoProject(ic + 0.42, ir + 0.42, surfaceH + 1);
+        return { x: pos.x, y: pos.y, sx: shadow.x, sy: shadow.y };
       });
 
-      // Continuous tapered serpent spine connecting neck -> tail
+      // Projected rooftop contact shadows beneath the hovering dragon
+      for (let i = pts.length - 1; i >= 0; i--) {
+        const p = pts[i];
+        const ratio = 1 - i / pts.length;
+        ctx.save();
+        ctx.fillStyle = isDarkTheme
+          ? `rgba(0, 0, 0, ${(0.22 + ratio * 0.24).toFixed(2)})`
+          : `rgba(20, 22, 19, ${(0.12 + ratio * 0.14).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(p.sx, p.sy, s * (0.28 + ratio * 0.22), s * (0.14 + ratio * 0.1), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Continuous tapered glowing spine
       if (pts.length > 1) {
         for (let i = pts.length - 1; i >= 1; i--) {
           const p0 = pts[i - 1];
@@ -462,24 +672,24 @@
           ctx.moveTo(p0.x, p0.y);
           ctx.lineTo(p1.x, p1.y);
           ctx.strokeStyle = isDarkTheme
-            ? `rgba(176, 244, 56, ${0.28 + ratio * 0.55})`
-            : `rgba(20, 22, 19, ${0.26 + ratio * 0.62})`;
-          ctx.lineWidth = Math.max(1.6, cellSize * (0.18 + ratio * 0.32));
+            ? `rgba(176, 244, 56, ${0.32 + ratio * 0.56})`
+            : `rgba(20, 22, 19, ${0.28 + ratio * 0.6})`;
+          ctx.lineWidth = Math.max(1.8, s * (0.18 + ratio * 0.3));
           ctx.lineCap = "round";
           ctx.stroke();
           ctx.restore();
         }
       }
 
-      // Sleek cyber diamond-scale body nodes tapering to a sharp tail tip
+      // Cyber diamond-scale body segments
       for (let i = pts.length - 1; i >= 1; i--) {
         const pt = pts[i];
         const nextPt = pts[i - 1];
         const segAngle = Math.atan2(nextPt.y - pt.y, nextPt.x - pt.x);
         const ratio = 1 - i / pts.length;
-        const len = cellSize * (0.34 + ratio * 0.34);
-        const wid = cellSize * (0.20 + ratio * 0.24);
-        const alpha = Math.max(0.38, 0.94 - i * 0.13);
+        const len = s * (0.34 + ratio * 0.34);
+        const wid = s * (0.21 + ratio * 0.23);
+        const alpha = Math.max(0.42, 0.96 - i * 0.12);
 
         ctx.save();
         ctx.translate(pt.x, pt.y);
@@ -492,32 +702,30 @@
         ctx.closePath();
 
         if (isDarkTheme) {
-          ctx.fillStyle = `rgba(16, 25, 16, ${Math.min(1, alpha + 0.15)})`;
-          ctx.shadowColor = "rgba(184, 255, 60, 0.55)";
+          ctx.fillStyle = `rgba(14, 23, 14, ${Math.min(1, alpha + 0.15)})`;
+          ctx.shadowColor = "rgba(184, 255, 60, 0.58)";
           ctx.shadowBlur = 7;
           ctx.fill();
           ctx.shadowBlur = 0;
           ctx.strokeStyle = `rgba(196, 255, 77, ${alpha})`;
-          ctx.lineWidth = Math.max(1.0, cellSize * 0.085);
+          ctx.lineWidth = Math.max(1.0, s * 0.085);
           ctx.stroke();
         } else {
           ctx.fillStyle = `rgba(20, 22, 19, ${alpha})`;
           ctx.fill();
-          // Crisp lime dorsal scale ridge on Light Mode
           ctx.beginPath();
           ctx.moveTo(len * 0.55, 0);
           ctx.lineTo(-len * 0.35, 0);
           ctx.strokeStyle = `rgba(163, 220, 52, ${alpha})`;
-          ctx.lineWidth = Math.max(1.1, cellSize * 0.11);
+          ctx.lineWidth = Math.max(1.1, s * 0.11);
           ctx.lineCap = "round";
           ctx.stroke();
         }
         ctx.restore();
       }
 
-      // Draw Cyber Serpent / Digital Dragon Head facing direction of travel
+      // Cyber Serpent / Digital Dragon Head
       const head = pts[0];
-      const s = cellSize;
       const tongueFlick =
         eatFlash > 0.12 || Math.sin(now * 0.0065) > 0.91 ? 1 : 0;
 
@@ -525,7 +733,6 @@
       ctx.translate(head.x, head.y);
       ctx.rotate(botAngle);
 
-      // Subtle forked energy tongue flickering out front when eating or sensing
       if (tongueFlick > 0) {
         const tLen = s * (0.48 + eatFlash * 0.25);
         const fork = s * 0.17;
@@ -544,44 +751,42 @@
         ctx.restore();
       }
 
-      // Swept-back cyber dragon horns / fins (top & bottom of head)
+      // Swept-back cyber dragon horns
       ctx.save();
       ctx.fillStyle = isDarkTheme ? "#c4ff4d" : "#77b614";
       ctx.shadowColor = isDarkTheme
-        ? "rgba(196, 255, 77, 0.8)"
+        ? "rgba(196, 255, 77, 0.85)"
         : "rgba(119, 182, 20, 0.35)";
-      ctx.shadowBlur = isDarkTheme ? 8 : 3;
-      // Upper horn
+      ctx.shadowBlur = isDarkTheme ? 9 : 3;
       ctx.beginPath();
-      ctx.moveTo(-s * 0.10, -s * 0.36);
+      ctx.moveTo(-s * 0.1, -s * 0.36);
       ctx.lineTo(-s * 0.86, -s * 0.64);
-      ctx.lineTo(-s * 0.44, -s * 0.20);
+      ctx.lineTo(-s * 0.44, -s * 0.2);
       ctx.closePath();
       ctx.fill();
-      // Lower horn
       ctx.beginPath();
-      ctx.moveTo(-s * 0.10, s * 0.36);
+      ctx.moveTo(-s * 0.1, s * 0.36);
       ctx.lineTo(-s * 0.86, s * 0.64);
-      ctx.lineTo(-s * 0.44, s * 0.20);
+      ctx.lineTo(-s * 0.44, s * 0.2);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
 
-      // Sleek pointed Cyber Serpent polygonal head silhouette
+      // Pointed polygonal head
       ctx.beginPath();
-      ctx.moveTo(s * 0.78, 0);           // sharp snout tip
-      ctx.lineTo(s * 0.26, -s * 0.44);   // upper cheek
-      ctx.lineTo(-s * 0.36, -s * 0.48);  // upper crown
-      ctx.lineTo(-s * 0.56, 0);          // neck base
-      ctx.lineTo(-s * 0.36, s * 0.48);   // lower crown
-      ctx.lineTo(s * 0.26, s * 0.44);    // lower cheek
+      ctx.moveTo(s * 0.78, 0);
+      ctx.lineTo(s * 0.26, -s * 0.44);
+      ctx.lineTo(-s * 0.36, -s * 0.48);
+      ctx.lineTo(-s * 0.56, 0);
+      ctx.lineTo(-s * 0.36, s * 0.48);
+      ctx.lineTo(s * 0.26, s * 0.44);
       ctx.closePath();
 
       ctx.fillStyle = isDarkTheme ? "#101a10" : "#141613";
       ctx.shadowColor = isDarkTheme
-        ? `rgba(196, 255, 77, ${0.78 + eatFlash * 0.22})`
-        : "rgba(119, 182, 20, 0.42)";
-      ctx.shadowBlur = isDarkTheme ? 13 + eatFlash * 6 : 7;
+        ? `rgba(196, 255, 77, ${0.82 + eatFlash * 0.18})`
+        : "rgba(119, 182, 20, 0.44)";
+      ctx.shadowBlur = isDarkTheme ? 14 + eatFlash * 6 : 7;
       ctx.fill();
       ctx.shadowBlur = 0;
 
@@ -590,40 +795,33 @@
       ctx.lineJoin = "round";
       ctx.stroke();
 
-      // Subtle glowing crown crest ridge down the center of the head
+      // Crown crest
       ctx.beginPath();
       ctx.moveTo(s * 0.38, 0);
       ctx.lineTo(-s * 0.34, 0);
       ctx.strokeStyle = isDarkTheme
         ? "rgba(196, 255, 77, 0.55)"
-        : "rgba(163, 220, 52, 0.65)";
+        : "rgba(163, 220, 52, 0.68)";
       ctx.lineWidth = Math.max(1.0, s * 0.08);
       ctx.lineCap = "round";
       ctx.stroke();
 
-      // Slanted fierce glowing serpent eyes (sharp angled slits)
-      const eyeColor =
-        eatFlash > 0.3
-          ? "#ffffff"
-          : isDarkTheme
-            ? "#e8ff78"
-            : "#b4f13e";
-      ctx.fillStyle = eyeColor;
+      // Slanted glowing eyes
+      ctx.fillStyle =
+        eatFlash > 0.3 ? "#ffffff" : isDarkTheme ? "#e8ff78" : "#b4f13e";
       ctx.shadowColor = isDarkTheme ? "#c4ff4d" : "#8bc820";
       ctx.shadowBlur = isDarkTheme ? 9 : 4;
 
-      // Upper slanted eye
       ctx.beginPath();
       ctx.moveTo(s * 0.34, -s * 0.14);
-      ctx.lineTo(s * 0.04, -s * 0.30);
+      ctx.lineTo(s * 0.04, -s * 0.3);
       ctx.lineTo(s * 0.02, -s * 0.15);
       ctx.closePath();
       ctx.fill();
 
-      // Lower slanted eye
       ctx.beginPath();
       ctx.moveTo(s * 0.34, s * 0.14);
-      ctx.lineTo(s * 0.04, s * 0.30);
+      ctx.lineTo(s * 0.04, s * 0.3);
       ctx.lineTo(s * 0.02, s * 0.15);
       ctx.closePath();
       ctx.fill();
@@ -632,10 +830,14 @@
       ctx.restore();
     }
 
-    requestAnimationFrame(render);
+    rafId = requestAnimationFrame(render);
   };
 
-  // Hover tooltip showing real GitHub date & activity level
+  const startLoop = () => {
+    if (rafId !== null) return;
+    rafId = requestAnimationFrame(render);
+  };
+
   const formatDate = (iso) => {
     if (!iso) return "";
     const parts = iso.split("-").map(Number);
@@ -644,16 +846,41 @@
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   };
 
+  // Accurate 3D isometric picking: check nearest cell front-to-back accounting for tower height
+  const pickCellAt = (mx, my) => {
+    const det = ux * ry + uy * rx;
+    if (Math.abs(det) < 1e-6) return null;
+
+    // First test elevated towers front-to-back by testing their bounding diamond at top height
+    for (let r = rows - 1; r >= 0; r--) {
+      for (let c = cols - 1; c >= 0; c--) {
+        const cell = grid[r]?.[c];
+        if (!cell) continue;
+        const h = cell.displayH || unit * LEVEL_HEIGHT_MULT[cell.level];
+        const dx = mx - originX;
+        const dy = my - (originY - h);
+        const fc = (dx * ry + dy * rx) / det;
+        const fr = (-dx * uy + dy * ux) / det;
+        if (fc >= c && fc <= c + 0.85 && fr >= r && fr <= r + 0.85) {
+          return cell;
+        }
+      }
+    }
+
+    // Fallback to base plane pick
+    const dx = mx - originX;
+    const dy = my - originY;
+    const col = Math.floor((dx * ry + dy * rx) / det);
+    const row = Math.floor((-dx * uy + dy * ux) / det);
+    return grid[row]?.[col] || null;
+  };
+
   canvas.addEventListener("mousemove", (e) => {
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
-    const step = cellSize + cellGap;
+    const cell = pickCellAt(mx, my);
 
-    const col = Math.floor((mx - boardPadX) / step);
-    const row = Math.floor((my - boardPadY) / step);
-
-    const cell = grid[row]?.[col];
     if (!cell) {
       hoveredCell = null;
       tooltip?.classList.add("hidden");
@@ -680,7 +907,6 @@
     tooltip?.classList.add("hidden");
   });
 
-  // Pause / resume toggle on LIVE SNAKE pill
   const syncToggleUI = () => {
     if (!toggleBtn || !toggleLabel) return;
     toggleBtn.setAttribute("aria-pressed", paused ? "true" : "false");
@@ -695,7 +921,7 @@
   });
 
   layoutCanvas();
-  resetCycle();
+  resetCycle(false);
   syncToggleUI();
 
   if (payload.source === "loading") {
@@ -705,7 +931,7 @@
         if (!live || !Array.isArray(live.cells) || live.cells.length === 0) return;
         hydratePayload(live);
         layoutCanvas();
-        resetCycle();
+        resetCycle(false);
       })
       .catch(() => {});
   }
@@ -717,5 +943,16 @@
     window.addEventListener("resize", layoutCanvas);
   }
 
-  requestAnimationFrame(render);
+  if (typeof IntersectionObserver !== "undefined") {
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+        if (isVisible) startLoop();
+      },
+      { rootMargin: "140px" }
+    );
+    io.observe(stage);
+  }
+
+  startLoop();
 })();

@@ -899,53 +899,195 @@ footer[id] {
   box-shadow: 0 0 0 3px rgba(110, 116, 107, 0.16);
 }
 
-.tech-stack-marquee {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding: 6px 0 28px;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
-}
-
-.tech-stack-row {
-  overflow: hidden;
+/* 3D Orbiting Tech Globe Stage */
+.tech-globe-stage {
+  position: relative;
   width: 100%;
-  padding-top: 6px;
+  height: 410px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
 }
 
-.tech-stack-track {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-  animation: tech-marquee-left 44s linear infinite;
+.tech-globe-stage.is-dragging {
+  cursor: grabbing;
 }
 
-.tech-stack-row--reverse .tech-stack-track {
-  animation-name: tech-marquee-right;
-  animation-duration: 48s;
+.tech-globe-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-.tech-stack-row:hover .tech-stack-track {
-  animation-play-state: paused;
+.tech-globe-cloud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-.tech-stack-group {
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  padding-right: 20px;
-  flex-shrink: 0;
-}
-
-.tech-stack-item {
-  width: 82px;
+.tech-globe-node {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
-  flex-shrink: 0;
-  cursor: default;
+  gap: 6px;
+  pointer-events: auto;
+  will-change: transform, opacity;
+}
+
+.tech-globe-node .tech-stack-tile {
+  width: 58px;
+  height: 58px;
+  border-radius: 17px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.tech-globe-node .tech-stack-tile img,
+.tech-globe-node .tech-stack-tile .tech-stack-svg {
+  width: 31px;
+  height: 31px;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.tech-globe-node .tech-stack-label {
+  font-size: 9.5px;
+  letter-spacing: 0.065em;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(20, 22, 19, 0.06);
+  color: var(--ink-muted);
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+.tech-globe-node.is-front .tech-stack-label {
+  color: var(--ink);
+}
+
+.tech-globe-node:hover .tech-stack-tile {
+  transform: translateY(-4px) scale(1.1);
+  border-color: rgba(119, 182, 20, 0.65);
+  box-shadow:
+    0 14px 26px rgba(20, 22, 19, 0.14),
+    0 0 0 3px rgba(139, 200, 32, 0.22);
+}
+
+.tech-globe-node:hover .tech-stack-label {
+  color: var(--ink);
+  border-color: rgba(119, 182, 20, 0.35);
+}
+
+.tech-stack-svg--aws {
+  color: #232f3e;
+}
+
+.tech-globe-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(20, 22, 19, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-subtle);
+  pointer-events: none;
+  z-index: 120;
+}
+
+.tech-globe-hint-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--accent-deep);
+  box-shadow: 0 0 8px rgba(139, 200, 32, 0.6);
+}
+
+[data-theme="dark"] .tech-globe-node .tech-stack-label {
+  background: rgba(14, 18, 13, 0.78);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #b7c2b3;
+}
+
+[data-theme="dark"] .tech-globe-node.is-front .tech-stack-label {
+  color: #eef3ec;
+}
+
+[data-theme="dark"] .tech-globe-node:hover .tech-stack-tile {
+  border-color: rgba(194, 255, 82, 0.75);
+  box-shadow:
+    0 16px 32px rgba(0, 0, 0, 0.6),
+    0 0 22px rgba(163, 220, 52, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+[data-theme="dark"] .tech-globe-node .tech-stack-tile img[alt="Next.js"],
+[data-theme="dark"] .tech-globe-node .tech-stack-tile img[alt="GitHub"] {
+  filter: invert(1) brightness(1.18);
+}
+
+[data-theme="dark"] .tech-stack-svg--aws {
+  color: #eef3ec;
+}
+
+[data-theme="dark"] .tech-globe-hint {
+  background: rgba(14, 18, 13, 0.72);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #9ba896;
+}
+
+[data-theme="dark"] .tech-globe-hint-dot {
+  background: #c4ff4d;
+  box-shadow: 0 0 10px rgba(196, 255, 77, 0.75);
+}
+
+@media (max-width: 768px) {
+  .tech-globe-stage {
+    height: 330px;
+  }
+
+  .tech-globe-node .tech-stack-tile {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+  }
+
+  .tech-globe-node .tech-stack-tile img,
+  .tech-globe-node .tech-stack-tile .tech-stack-svg {
+    width: 25px;
+    height: 25px;
+  }
+
+  .tech-globe-node .tech-stack-label {
+    font-size: 8.5px;
+    padding: 1.5px 6px;
+  }
+
+  .tech-globe-hint {
+    bottom: 8px;
+    font-size: 8px;
+    padding: 3px 9px;
+  }
 }
 
 .tech-stack-tile {
@@ -1131,9 +1273,11 @@ footer[id] {
 
 .github-contrib-board {
   margin-top: 18px;
-  padding: 26px 24px 20px;
+  padding: 20px 20px 18px;
   border-radius: 16px;
-  background: #f5f7f3;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(139, 200, 32, 0.08) 0%, rgba(245, 247, 243, 0) 72%),
+    #f5f7f3;
   border: 1px solid rgba(20, 22, 19, 0.075);
   box-shadow: inset 0 1px 3px rgba(20, 22, 19, 0.03);
 }
@@ -6782,8 +6926,11 @@ body::before {
 }
 
 [data-theme="dark"] .github-contrib-board {
-  background: rgba(14, 16, 13, 0.72);
-  border-color: rgba(255, 255, 255, 0.07);
+  background:
+    radial-gradient(ellipse 65% 58% at 50% 44%, rgba(163, 220, 52, 0.11) 0%, rgba(14, 16, 13, 0) 72%),
+    rgba(11, 14, 10, 0.82);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 -16px 32px rgba(0, 0, 0, 0.35);
 }
 
 [data-theme="dark"] .tech-stack-tile--core {

@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ asset('css/portfolio.css') }}?v=54" />
+  <link rel="stylesheet" href="{{ asset('css/portfolio.css') }}?v=55" />
   <link rel="stylesheet" href="{{ asset('css/theme-3d.css') }}?v=19" />
   <script>
     (function(){try{var t=localStorage.getItem('portfolio-theme');if(t!=='light'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();
@@ -48,7 +48,8 @@
 
   @stack('scripts')
   <script src="{{ asset('js/portfolio.js') }}?v=29" defer></script>
-  <script src="{{ asset('js/github-snake.js') }}?v=6" defer></script>
+  <script src="{{ asset('js/github-snake.js') }}?v=7" defer></script>
+  <script src="{{ asset('js/tech-globe-3d.js') }}?v=1" defer></script>
   <script src="{{ asset('js/command-palette.js') }}?v=3" defer></script>
   <script src="{{ asset('js/gradcam-demo.js') }}?v=5" defer></script>
   <script src="{{ asset('js/bertopic-demo.js') }}?v=1" defer></script>
