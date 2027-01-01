@@ -404,7 +404,7 @@
       }
     }
 
-    // Draw neon eat-burst particles
+    // Draw neon eat-burst particles (tailored contrast for Dark & Light mode)
     if (!prefersReducedMotion && particles.length > 0) {
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
@@ -420,12 +420,12 @@
         ctx.save();
         ctx.globalAlpha = Math.max(0, p.life);
         ctx.fillStyle = isDarkTheme
-          ? p.bright ? "#ffffff" : "#b8ff3c"
-          : p.bright ? "#a3dc34" : "#4d8216";
+          ? p.bright ? "#ffffff" : "#c4ff4d"
+          : p.bright ? "#141613" : "#67a30f";
         ctx.shadowColor = isDarkTheme
-          ? "rgba(184, 255, 60, 0.85)"
-          : "rgba(119, 182, 20, 0.45)";
-        ctx.shadowBlur = isDarkTheme ? 7 : 4;
+          ? "rgba(196, 255, 77, 0.9)"
+          : "rgba(103, 163, 15, 0.45)";
+        ctx.shadowBlur = isDarkTheme ? 8 : 3;
         ctx.beginPath();
         ctx.arc(p.x, p.y, Math.max(0.9, p.size * p.life), 0, Math.PI * 2);
         ctx.fill();
@@ -433,9 +433,9 @@
       }
     }
 
-    // Draw smoothly interpolated Cyber AI Bot + glowing energy tail
+    // Draw smoothly interpolated Cyber Serpent / Digital Dragon + tapered scale tail
     if (!prefersReducedMotion && snake.length > 0) {
-      // Smoothly slerp bot heading angle along shortest arc
+      // Smoothly slerp serpent heading angle along shortest arc
       const angleDiff =
         ((targetBotAngle - botAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       botAngle += angleDiff * 0.28;
@@ -451,124 +451,184 @@
         };
       });
 
-      // Thin cyber data-tether linking trail pods
+      // Continuous tapered serpent spine connecting neck -> tail
       if (pts.length > 1) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < pts.length; i++) {
-          ctx.lineTo(pts[i].x, pts[i].y);
+        for (let i = pts.length - 1; i >= 1; i--) {
+          const p0 = pts[i - 1];
+          const p1 = pts[i];
+          const ratio = 1 - i / pts.length;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = isDarkTheme
+            ? `rgba(176, 244, 56, ${0.28 + ratio * 0.55})`
+            : `rgba(20, 22, 19, ${0.26 + ratio * 0.62})`;
+          ctx.lineWidth = Math.max(1.6, cellSize * (0.18 + ratio * 0.32));
+          ctx.lineCap = "round";
+          ctx.stroke();
+          ctx.restore();
         }
-        ctx.strokeStyle = isDarkTheme
-          ? "rgba(184, 255, 60, 0.42)"
-          : "rgba(20, 22, 19, 0.32)";
-        ctx.lineWidth = Math.max(1.5, cellSize * 0.16);
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.stroke();
-        ctx.restore();
       }
 
-      // Draw trailing energy pods (tail -> neck)
+      // Sleek cyber diamond-scale body nodes tapering to a sharp tail tip
       for (let i = pts.length - 1; i >= 1; i--) {
         const pt = pts[i];
-        const scale = Math.max(0.26, 0.44 - i * 0.042);
-        const r = cellSize * scale;
-        const alpha = Math.max(0.32, 0.9 - i * 0.14);
+        const nextPt = pts[i - 1];
+        const segAngle = Math.atan2(nextPt.y - pt.y, nextPt.x - pt.x);
+        const ratio = 1 - i / pts.length;
+        const len = cellSize * (0.34 + ratio * 0.34);
+        const wid = cellSize * (0.20 + ratio * 0.24);
+        const alpha = Math.max(0.38, 0.94 - i * 0.13);
 
         ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(segAngle);
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+        ctx.moveTo(len, 0);
+        ctx.lineTo(0, -wid);
+        ctx.lineTo(-len * 0.9, 0);
+        ctx.lineTo(0, wid);
+        ctx.closePath();
+
         if (isDarkTheme) {
-          ctx.fillStyle = `rgba(176, 244, 56, ${alpha})`;
-          ctx.shadowColor = "rgba(163, 220, 52, 0.45)";
+          ctx.fillStyle = `rgba(16, 25, 16, ${Math.min(1, alpha + 0.15)})`;
+          ctx.shadowColor = "rgba(184, 255, 60, 0.55)";
           ctx.shadowBlur = 7;
           ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = `rgba(196, 255, 77, ${alpha})`;
+          ctx.lineWidth = Math.max(1.0, cellSize * 0.085);
+          ctx.stroke();
         } else {
           ctx.fillStyle = `rgba(20, 22, 19, ${alpha})`;
           ctx.fill();
+          // Crisp lime dorsal scale ridge on Light Mode
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, Math.max(1.2, r * 0.42), 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(163, 220, 52, ${alpha})`;
-          ctx.fill();
+          ctx.moveTo(len * 0.55, 0);
+          ctx.lineTo(-len * 0.35, 0);
+          ctx.strokeStyle = `rgba(163, 220, 52, ${alpha})`;
+          ctx.lineWidth = Math.max(1.1, cellSize * 0.11);
+          ctx.lineCap = "round";
+          ctx.stroke();
         }
         ctx.restore();
       }
 
-      // Draw Cyber AI Bot / Drone Head facing direction of travel
+      // Draw Cyber Serpent / Digital Dragon Head facing direction of travel
       const head = pts[0];
-      const hw = cellSize * 1.18;
-      const hh = cellSize * 1.04;
-      const hr = cellSize * 0.34;
-      const pulse = 0.72 + 0.28 * Math.sin(now * 0.008);
+      const s = cellSize;
+      const tongueFlick =
+        eatFlash > 0.12 || Math.sin(now * 0.0065) > 0.91 ? 1 : 0;
 
       ctx.save();
       ctx.translate(head.x, head.y);
       ctx.rotate(botAngle);
 
-      // Forward holographic AI scanner cone
-      const coneLen = cellSize * 1.85;
-      const coneHalfH = cellSize * 0.78;
-      const coneGrad = ctx.createLinearGradient(hw * 0.35, 0, hw * 0.35 + coneLen, 0);
-      coneGrad.addColorStop(
-        0,
-        isDarkTheme
-          ? `rgba(184, 255, 60, ${0.26 * pulse + eatFlash * 0.18})`
-          : `rgba(119, 182, 20, ${0.22 * pulse + eatFlash * 0.15})`
-      );
-      coneGrad.addColorStop(1, "rgba(184, 255, 60, 0)");
-      ctx.beginPath();
-      ctx.moveTo(hw * 0.32, -hh * 0.22);
-      ctx.lineTo(hw * 0.32 + coneLen, -coneHalfH);
-      ctx.lineTo(hw * 0.32 + coneLen, coneHalfH);
-      ctx.lineTo(hw * 0.32, hh * 0.22);
-      ctx.closePath();
-      ctx.fillStyle = coneGrad;
-      ctx.fill();
+      // Subtle forked energy tongue flickering out front when eating or sensing
+      if (tongueFlick > 0) {
+        const tLen = s * (0.48 + eatFlash * 0.25);
+        const fork = s * 0.17;
+        ctx.save();
+        ctx.strokeStyle = isDarkTheme ? "#d9ff66" : "#6ea810";
+        ctx.lineWidth = Math.max(1.0, s * 0.08);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(s * 0.66, 0);
+        ctx.lineTo(s * 0.66 + tLen * 0.65, 0);
+        ctx.moveTo(s * 0.66 + tLen * 0.65, 0);
+        ctx.lineTo(s * 0.66 + tLen, -fork);
+        ctx.moveTo(s * 0.66 + tLen * 0.65, 0);
+        ctx.lineTo(s * 0.66 + tLen, fork);
+        ctx.stroke();
+        ctx.restore();
+      }
 
-      // Side micro-stabilizer fins (left & right of drone chassis)
-      const finW = Math.max(2, cellSize * 0.26);
-      const finH = Math.max(1.5, cellSize * 0.16);
-      ctx.fillStyle = isDarkTheme ? "#a3dc34" : "#3f7a0b";
-      ctx.fillRect(-finW * 0.55, -hh / 2 - finH * 0.65, finW, finH);
-      ctx.fillRect(-finW * 0.55, hh / 2 - finH * 0.35, finW, finH);
-
-      // Main rounded Cyber Bot head chassis
-      drawRoundedRect(-hw / 2, -hh / 2, hw, hh, hr);
-      ctx.fillStyle = isDarkTheme ? "#121a11" : "#141613";
+      // Swept-back cyber dragon horns / fins (top & bottom of head)
+      ctx.save();
+      ctx.fillStyle = isDarkTheme ? "#c4ff4d" : "#77b614";
       ctx.shadowColor = isDarkTheme
-        ? `rgba(184, 255, 60, ${0.75 + eatFlash * 0.25})`
-        : "rgba(139, 200, 32, 0.52)";
-      ctx.shadowBlur = isDarkTheme ? 12 + eatFlash * 6 : 8;
+        ? "rgba(196, 255, 77, 0.8)"
+        : "rgba(119, 182, 20, 0.35)";
+      ctx.shadowBlur = isDarkTheme ? 8 : 3;
+      // Upper horn
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.10, -s * 0.36);
+      ctx.lineTo(-s * 0.86, -s * 0.64);
+      ctx.lineTo(-s * 0.44, -s * 0.20);
+      ctx.closePath();
+      ctx.fill();
+      // Lower horn
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.10, s * 0.36);
+      ctx.lineTo(-s * 0.86, s * 0.64);
+      ctx.lineTo(-s * 0.44, s * 0.20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Sleek pointed Cyber Serpent polygonal head silhouette
+      ctx.beginPath();
+      ctx.moveTo(s * 0.78, 0);           // sharp snout tip
+      ctx.lineTo(s * 0.26, -s * 0.44);   // upper cheek
+      ctx.lineTo(-s * 0.36, -s * 0.48);  // upper crown
+      ctx.lineTo(-s * 0.56, 0);          // neck base
+      ctx.lineTo(-s * 0.36, s * 0.48);   // lower crown
+      ctx.lineTo(s * 0.26, s * 0.44);    // lower cheek
+      ctx.closePath();
+
+      ctx.fillStyle = isDarkTheme ? "#101a10" : "#141613";
+      ctx.shadowColor = isDarkTheme
+        ? `rgba(196, 255, 77, ${0.78 + eatFlash * 0.22})`
+        : "rgba(119, 182, 20, 0.42)";
+      ctx.shadowBlur = isDarkTheme ? 13 + eatFlash * 6 : 7;
       ctx.fill();
       ctx.shadowBlur = 0;
 
-      ctx.strokeStyle = isDarkTheme ? "#c4ff4d" : "#a3dc34";
-      ctx.lineWidth = Math.max(1.2, cellSize * 0.11);
+      ctx.strokeStyle = isDarkTheme ? "#c4ff4d" : "#8bc820";
+      ctx.lineWidth = Math.max(1.2, s * 0.105);
+      ctx.lineJoin = "round";
       ctx.stroke();
 
-      // Front dark visor strip (+x face)
-      const visorW = hw * 0.32;
-      const visorH = hh * 0.68;
-      drawRoundedRect(hw * 0.08, -visorH / 2, visorW, visorH, visorW * 0.45);
-      ctx.fillStyle = "#080c08";
-      ctx.fill();
-
-      // Dual glowing AI visor eyes
-      const eyeX = hw * 0.24;
-      const eyeYOff = visorH * 0.24;
-      const eyeR = Math.max(1.3, cellSize * (0.11 + eatFlash * 0.03));
-      const eyeColor = eatFlash > 0.35 ? "#ffffff" : "#d8ff66";
-
-      ctx.fillStyle = eyeColor;
-      ctx.shadowColor = "#c4ff4d";
-      ctx.shadowBlur = isDarkTheme ? 8 : 5;
+      // Subtle glowing crown crest ridge down the center of the head
       ctx.beginPath();
-      ctx.arc(eyeX, -eyeYOff, eyeR, 0, Math.PI * 2);
-      ctx.arc(eyeX, eyeYOff, eyeR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
+      ctx.moveTo(s * 0.38, 0);
+      ctx.lineTo(-s * 0.34, 0);
+      ctx.strokeStyle = isDarkTheme
+        ? "rgba(196, 255, 77, 0.55)"
+        : "rgba(163, 220, 52, 0.65)";
+      ctx.lineWidth = Math.max(1.0, s * 0.08);
+      ctx.lineCap = "round";
+      ctx.stroke();
 
+      // Slanted fierce glowing serpent eyes (sharp angled slits)
+      const eyeColor =
+        eatFlash > 0.3
+          ? "#ffffff"
+          : isDarkTheme
+            ? "#e8ff78"
+            : "#b4f13e";
+      ctx.fillStyle = eyeColor;
+      ctx.shadowColor = isDarkTheme ? "#c4ff4d" : "#8bc820";
+      ctx.shadowBlur = isDarkTheme ? 9 : 4;
+
+      // Upper slanted eye
+      ctx.beginPath();
+      ctx.moveTo(s * 0.34, -s * 0.14);
+      ctx.lineTo(s * 0.04, -s * 0.30);
+      ctx.lineTo(s * 0.02, -s * 0.15);
+      ctx.closePath();
+      ctx.fill();
+
+      // Lower slanted eye
+      ctx.beginPath();
+      ctx.moveTo(s * 0.34, s * 0.14);
+      ctx.lineTo(s * 0.04, s * 0.30);
+      ctx.lineTo(s * 0.02, s * 0.15);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
       ctx.restore();
     }
 
