@@ -1,58 +1,331 @@
 /**
- * Interactive System Architecture Explorer for Project Detail Modal
- * - Bespoke multi-stage pipelines for all built-in projects
- * - Auto-generated clean pipeline fallback for custom Admin Studio projects
- * - Clickable stage nodes with Input -> Output contract and engineering rationale
+ * Interactive System Architecture & Animated ERD Explorer for Project Detail Modal
+ * - Simple, clean ERD entity boxes with animated SVG data-flow connectors
+ * - Responsive serpentine layout (zero text overflow on mobile 320px+ and desktop)
+ * - Bespoke schemas for all 8 portfolio projects + clean automatic fallback
  */
 (() => {
   const ARCH_CATALOG = {
     neurovision: {
-      pattern: "Deep Learning + Explainable AI",
+      pattern: "Deep Learning · Browser ONNX + XAI",
       stages: [
         {
-          short: "Raw MRI",
+          tag: "IMG",
+          entity: "mri_input",
+          fields: ["PK scan_file", "JPG / PNG / WEBP"],
+          rel: "1:1",
           title: "Multi-Class Brain MRI Acquisition",
-          tech: "OpenCV · NumPy",
+          tech: "HTML5 Canvas · OpenCV Crop",
           input: "Raw MRI Scan (Axial / Coronal / Sagittal)",
-          output: "Resized 224×224 Normalized Image",
+          output: "Cropped 224×224 Brain Contour ROI",
           detail:
-            "Standardizes heterogeneous hospital MRI scans across 4 classes (Glioma, Meningioma, Pituitary, No Tumor) with skull-margin cropping and consistent intensity scaling.",
+            "Standardizes heterogeneous MRI scans across 4 classes (Glioma, Meningioma, Pituitary, No Tumor) by cropping dark skull margins automatically.",
         },
         {
-          short: "CLAHE Prep",
+          tag: "PREP",
+          entity: "clahe_tensor",
+          fields: ["FK scan_file", "float32[1,224,224,3]"],
+          rel: "1:1",
           title: "CLAHE Contrast Enhancement",
-          tech: "OpenCV CLAHE",
-          input: "Low-Contrast Grayscale MRI",
-          output: "Local Contrast-Enhanced Tensor",
+          tech: "CLAHE · Normalization",
+          input: "Cropped Grayscale MRI Region",
+          output: "Contrast-Enhanced RGB Tensor",
           detail:
-            "Applies Contrast Limited Adaptive Histogram Equalization (clipLimit=2.0, tileGridSize=8×8) to sharpen soft-tissue tumor boundaries without amplifying background noise.",
+            "Applies Contrast Limited Adaptive Histogram Equalization (clipLimit=2.0, tile=8×8) to sharpen soft-tissue tumor boundaries before inference.",
         },
         {
-          short: "ResNet-50",
-          title: "ResNet-50 Transfer Learning Backbone",
-          tech: "TensorFlow / Keras · ONNX",
+          tag: "AI",
+          entity: "resnet50_onnx",
+          fields: ["conv5_block3_out", "INT8 WebAssembly"],
+          rel: "1:4",
+          title: "ResNet-50 In-Browser Inference",
+          tech: "TensorFlow / Keras · ONNX Runtime",
           input: "224×224×3 Preprocessed Tensor",
-          output: "7×7×2048 Feature Maps (conv5_block3_out)",
+          output: "7×7×2048 Feature Maps + Logits",
           detail:
-            "Fine-tuned residual convolutional blocks preserve deep spatial semantics while preventing vanishing gradients, exported to ONNX for zero-server browser inference.",
+            "Fine-tuned ResNet-50 quantized to INT8 ONNX runs 100% client-side in WebAssembly with zero server latency and full patient privacy.",
         },
         {
-          short: "4-Class Head",
-          title: "Global Avg Pooling & Softmax Classifier",
-          tech: "Dense + Dropout + Softmax",
-          input: "2048-D Pooled Feature Vector",
-          output: "Class Probabilities (4 Tumor Classes)",
-          detail:
-            "Produces calibrated probability distribution across all 4 classes with confidence scoring to support clinical triage decisions.",
-        },
-        {
-          short: "Grad-CAM XAI",
-          title: "Visual Explainability Overlay",
+          tag: "XAI",
+          entity: "gradcam_result",
+          fields: ["PK class_pred", "heatmap_alpha %"],
+          rel: "OUT",
+          title: "4-Class Softmax & Grad-CAM Heatmap",
           tech: "Grad-CAM · Jet Colormap",
-          input: "conv5_block3_out Gradients + Activations",
-          output: "Spatial Attribution Heatmap Overlay",
+          input: "Final Conv Gradients + Class Score",
+          output: "Confidence Ring + Spatial Heatmap",
           detail:
-            "Backpropagates target-class gradients into the final convolutional layer to verify the network focuses on actual tumor pathology rather than dataset artifacts.",
+            "Highlights exact tumor pathology regions via Grad-CAM so clinicians can inspect where the model focuses alongside all 4 class probabilities.",
+        },
+      ],
+    },
+
+    trezva: {
+      pattern: "Multi-Branch Fintech · RLS + AI Audit",
+      stages: [
+        {
+          tag: "AUTH",
+          entity: "users_roles",
+          fields: ["PK user_id", "role (Owner/Admin)"],
+          rel: "1:N",
+          title: "Multi-Branch Role Access & Isolation",
+          tech: "React 19 · Supabase RLS",
+          input: "Owner / Branch Operator Login",
+          output: "Scoped Session & Branch Context",
+          detail:
+            "Separates central Owner treasury visibility from per-branch Admin operators so each loket only accesses its own wallets and cash drawer.",
+        },
+        {
+          tag: "CORE",
+          entity: "branches_wallets",
+          fields: ["PK branch_id", "digital + cash_laci"],
+          rel: "1:N",
+          title: "Multi-Wallet & Cash Drawer Ledger",
+          tech: "TypeScript · Atomic Accounting",
+          input: "BRImo, EDC, DANA, SeaBank, Cash",
+          output: "Real-Time Neraca Likuiditas",
+          detail:
+            "Enforces the core treasury invariant (Saldo Digital + Total Cash = Total Saldo Akhir) with real-time drop-cash and over-cash thresholds.",
+        },
+        {
+          tag: "TX",
+          entity: "transactions",
+          fields: ["FK branch_id", "BRILink / PPOB / Mutasi"],
+          rel: "N:1",
+          title: "Transactions & Daily Closing Engine",
+          tech: "React · Daily Archive + CSV",
+          input: "Tarik Tunai, Transfer, Pulsa, Setor",
+          output: "Profit/Loss Analytics & Thermal Receipt",
+          detail:
+            "Records agency fees, bank deductions, and side income atomically, rolling up into monthly/yearly profit charts and printable A4 reports.",
+        },
+        {
+          tag: "AI",
+          entity: "gemini_audit",
+          fields: ["FK tx_anomalies", "Red Flag + Drop Plan"],
+          rel: "OUT",
+          title: "Gemini AI Command Center",
+          tech: "Vercel Serverless · Gemini API",
+          input: "Live Branch Balances & Anomaly Flags",
+          output: "Fraud Audit & Drop-Cash Strategy",
+          detail:
+            "Detects duplicate transactions, abnormal fees, and >= Rp 5M red flags, then streams executive Indonesian liquidity guidance via Gemini AI.",
+        },
+      ],
+    },
+
+    pharmatrace: {
+      pattern: "Supply Chain Graph · FastAPI + D3",
+      stages: [
+        {
+          tag: "DATA",
+          entity: "supply_records",
+          fields: ["PK activity_id", "CSV / XLSX Ingest"],
+          rel: "1:N",
+          title: "Pharmaceutical Dataset Ingestion",
+          tech: "FastAPI · OpenPyXL · CSV",
+          input: "Uploaded CSV / Excel Supply Logs",
+          output: "Normalized 5-Stage Activity Nodes",
+          detail:
+            "Parses pharmaceutical lifecycle batches (cost, revenue, lead time) cleanly via lightweight pure-Python serverless ingestion.",
+        },
+        {
+          tag: "GRAPH",
+          entity: "lifecycle_dag",
+          fields: ["5 Core Stages", "weighted_edges"],
+          rel: "1:N",
+          title: "End-to-End Lifecycle Graph Model",
+          tech: "Python Graph · REST API",
+          input: "R&D → MFG → DIST → Sales → Post",
+          output: "Aggregated Stage Nodes & Flows",
+          detail:
+            "Builds a directed acyclic supply chain topology aggregating cumulative cost, revenue, and lead-time metrics across all 5 stages.",
+        },
+        {
+          tag: "RISK",
+          entity: "anomaly_alerts",
+          fields: ["FK stage_id", "severity + z_score"],
+          rel: "1:N",
+          title: "Automated Cost & Margin Risk Engine",
+          tech: "Statistical Anomaly Detection",
+          input: "Stage Cost, Lead-Time & Margin",
+          output: "Prioritized High / Medium Alerts",
+          detail:
+            "Automatically flags abnormal cost spikes, delivery delays, and negative margin bottlenecks with risk scores per lifecycle stage.",
+        },
+        {
+          tag: "UI",
+          entity: "d3_explorer",
+          fields: ["Interactive Zoom", "Stage Inspector"],
+          rel: "OUT",
+          title: "Interactive D3 Graph & Telemetry UI",
+          tech: "React 18 · D3.js · Tailwind",
+          input: "/api/graph + /api/alerts JSON",
+          output: "Live Dashboard & Drill-Down View",
+          detail:
+            "Renders zoomable D3 stage topology, alert badges, and instant activity search across desktop and mobile viewports.",
+        },
+      ],
+    },
+
+    silab: {
+      pattern: "Real-Time Biometrics · FaceNet + SQL",
+      stages: [
+        {
+          tag: "CAM",
+          entity: "kiosk_camera",
+          fields: ["WebRTC Stream", "Blink Anti-Spoof"],
+          rel: "1:1",
+          title: "Live Lab Kiosk & Liveness Check",
+          tech: "MediaDevices · EAR Blink Check",
+          input: "Live Student Face Video Frame",
+          output: "Liveness-Verified Frontal Snapshot",
+          detail:
+            "Runs in-browser eye-aspect-ratio blink verification to block photo/screen spoofing before capturing a face descriptor.",
+        },
+        {
+          tag: "AI",
+          entity: "face_vectors",
+          fields: ["FK student_nim", "float[128] FaceNet"],
+          rel: "N:1",
+          title: "128-D FaceNet Embedding Matcher",
+          tech: "face-api.js · Euclidean Distance",
+          input: "Live Face Descriptor + Enrolled DB",
+          output: "Verified Student Identity Match",
+          detail:
+            "Compares 128-dimensional facial embeddings against multi-angle enrolled student templates with configurable confidence threshold.",
+        },
+        {
+          tag: "DB",
+          entity: "students_faces",
+          fields: ["PK nim", "name + 3-angle faces"],
+          rel: "1:N",
+          title: "Enrolled Student Registry",
+          tech: "PHP 8.4 · Neon PostgreSQL",
+          input: "Student Registration Form + Photos",
+          output: "Normalized Student & Face Records",
+          detail:
+            "Stores student identities, multi-angle face samples, and lab rules inside an isolated PostgreSQL schema with CSRF protection.",
+        },
+        {
+          tag: "LOG",
+          entity: "attendance_logs",
+          fields: ["FK nim", "check_in / check_out"],
+          rel: "OUT",
+          title: "Automated Check-In & Admin Recap",
+          tech: "Admin Dashboard · CSV / Print",
+          input: "Verified Match + Lab Start Time",
+          output: "On-Time / Late Attendance Reports",
+          detail:
+            "Automatically toggles check-in vs check-out with cooldown guard, punctuality badges, and monthly printable admin recaps.",
+        },
+      ],
+    },
+
+    remindme: {
+      pattern: "Academic SaaS · CI4 + Neon + Gemini",
+      stages: [
+        {
+          tag: "AUTH",
+          entity: "users_sessions",
+          fields: ["PK id_user", "Neon DB Sessions"],
+          rel: "1:N",
+          title: "Stateless Serverless Auth & Demo",
+          tech: "CodeIgniter 4 · NeonSessionHandler",
+          input: "User Credentials or 1-Click Demo",
+          output: "Authenticated Student Workspace",
+          detail:
+            "Persists PHP sessions inside Neon PostgreSQL so serverless Vercel instances stay logged in seamlessly across cold starts.",
+        },
+        {
+          tag: "PLAN",
+          entity: "courses_tasks",
+          fields: ["FK id_user", "matkul + tugas + ujian"],
+          rel: "1:N",
+          title: "Courses, Schedules & Task Engine",
+          tech: "CI4 Models · PostgreSQL Schema",
+          input: "Lectures, Deadlines & Priorities",
+          output: "Upcoming Deadlines & Priority Lists",
+          detail:
+            "Connects subjects, lecture/exam schedules, study notes, and priority to-do items with live completion sync.",
+        },
+        {
+          tag: "TEAM",
+          entity: "group_calendar",
+          fields: ["FK id_user", "projects + meetings"],
+          rel: "1:N",
+          title: "Group Collaboration & Calendar Notes",
+          tech: "AJAX JSON · Date-Range SQL",
+          input: "Team Milestones, Meetings & Dates",
+          output: "Shared Project Board & Calendar",
+          detail:
+            "Tracks group projects, meeting agendas, and interactive daily calendar notes synced via clean RESTful JSON endpoints.",
+        },
+        {
+          tag: "AI",
+          entity: "gemini_quickadd",
+          fields: ["NLP Prompt", "Auto Multi-Entity"],
+          rel: "OUT",
+          title: "Gemini AI Natural-Language Quick-Add",
+          tech: "Gemini 3.8 Flash · Structured JSON",
+          input: "1-Sentence Indonesian Prompt",
+          output: "Auto-Inserted Tasks, Meetings & Notes",
+          detail:
+            "Parses natural student sentences into structured tasks, study plans, and meetings and saves them directly into PostgreSQL.",
+        },
+      ],
+    },
+
+    bertopic: {
+      pattern: "Transformer NLP · EECSI 2024 Paper",
+      stages: [
+        {
+          tag: "TXT",
+          entity: "manuscript_in",
+          fields: ["PK paper_id", "title + abstract"],
+          rel: "1:1",
+          title: "Title & Abstract Preprocessing",
+          tech: "Python · Academic Text Cleaning",
+          input: "Raw Research Title & Abstract",
+          output: "Normalized Academic Corpus",
+          detail:
+            "Strips LaTeX artifacts and noise while preserving technical domain terms across computer science and engineering papers.",
+        },
+        {
+          tag: "VEC",
+          entity: "bert_embeddings",
+          fields: ["FK paper_id", "dense_vector[384]"],
+          rel: "1:1",
+          title: "Sentence-Transformer Encoding",
+          tech: "BERT · Sentence-Transformers",
+          input: "Cleaned Manuscript Text",
+          output: "Contextual Semantic Embeddings",
+          detail:
+            "Encodes semantic meaning beyond keyword overlap so conceptually aligned papers project close together in vector space.",
+        },
+        {
+          tag: "CLST",
+          entity: "topic_clusters",
+          fields: ["UMAP -> HDBSCAN", "c-TF-IDF keywords"],
+          rel: "N:1",
+          title: "UMAP + HDBSCAN & c-TF-IDF Topics",
+          tech: "BERTopic · UMAP · HDBSCAN",
+          input: "High-Dimensional Paper Vectors",
+          output: "Interpretable Topic Profiles",
+          detail:
+            "Reduces embedding dimensionality, discovers natural density clusters, and extracts discriminative c-TF-IDF topic keywords.",
+        },
+        {
+          tag: "OUT",
+          entity: "venue_ranking",
+          fields: ["FK topic_id", "Top-K Cosine Match"],
+          rel: "OUT",
+          title: "Publication Venue Recommender",
+          tech: "Cosine Similarity · EECSI 2024",
+          input: "Manuscript Vector + Venue Profiles",
+          output: "Top-K Conferences & Journals",
+          detail:
+            "Ranks best-fit IEEE/Scopus conferences and journals by semantic topic alignment to speed up academic manuscript submission.",
         },
       ],
     },
@@ -61,193 +334,52 @@
       pattern: "Comparative Medical CV Benchmark",
       stages: [
         {
-          short: "CT & Mammo",
+          tag: "IMG",
+          entity: "modality_data",
+          fields: ["CT Scan + Mammo", "Stratified Splits"],
+          rel: "1:N",
           title: "Multi-Modality Dataset Curation",
-          tech: "Python · OpenCV",
-          input: "CT Scan & Mammography Images",
-          output: "Stratified Train / Val / Test Splits",
+          tech: "Python · OpenCV · Stratified Split",
+          input: "CT Scan & Mammography Cohorts",
+          output: "Balanced Train / Val / Test Sets",
           detail:
-            "Curates balanced experimental splits across two distinct medical imaging modalities to test cross-modality generalization rigorously.",
+            "Prepares leak-free stratified splits across two medical imaging modalities for reproducible academic benchmarking.",
         },
         {
-          short: "CLAHE + Aug",
-          title: "CLAHE Preprocessing & Augmentation",
-          tech: "CLAHE · Keras ImageData",
+          tag: "PREP",
+          entity: "clahe_augment",
+          fields: ["CLAHE Enhance", "Safe Flip / Rot"],
+          rel: "1:1",
+          title: "CLAHE & Clinical Augmentation",
+          tech: "OpenCV CLAHE · Keras ImageData",
           input: "Raw Modality Scans",
-          output: "Contrast-Enhanced Augmented Batches",
+          output: "Contrast-Enhanced Batches",
           detail:
-            "Enhances subtle micro-calcifications and tissue density differences while applying clinically safe rotations and flips.",
+            "Sharpens subtle micro-calcifications and tissue density boundaries while preserving diagnostic orientation integrity.",
         },
         {
-          short: "Dual Models",
-          title: "ResNet-50 vs InceptionV3 Benchmarking",
-          tech: "TensorFlow / Keras",
+          tag: "CNN",
+          entity: "dual_backbones",
+          fields: ["ResNet-50", "vs InceptionV3"],
+          rel: "1:2",
+          title: "ResNet-50 vs InceptionV3 Benchmark",
+          tech: "TensorFlow / Keras Transfer Learning",
           input: "Preprocessed Image Tensors",
-          output: "Comparative Feature Representations",
+          output: "Controlled Model Checkpoints",
           detail:
-            "Evaluates residual skip connections (ResNet-50) against multi-scale inception kernels (InceptionV3) under identical hyperparameters.",
+            "Compares residual skip-connection backbones against multi-scale inception kernels under identical training protocols.",
         },
         {
-          short: "Evaluation",
-          title: "Quantitative Publication Metrics",
-          tech: "Scikit-Learn · Confusion Matrix",
-          input: "Test Set Predictions",
-          output: "Accuracy, Precision, Recall, F1 & AUC",
+          tag: "XAI",
+          entity: "metrics_gradcam",
+          fields: ["F1 / AUC Tables", "Grad-CAM Diff"],
+          rel: "OUT",
+          title: "Quantitative Metrics & Grad-CAM Audit",
+          tech: "Scikit-Learn · Grad-CAM XAI",
+          input: "Hold-Out Predictions + Conv Maps",
+          output: "Publication Tables & Visual Maps",
           detail:
-            "Generates reproducible evaluation tables and error analyses suitable for peer-reviewed academic manuscript submission.",
-        },
-        {
-          short: "Grad-CAM",
-          title: "Qualitative XAI Verification",
-          tech: "Grad-CAM Heatmaps",
-          input: "Model Conv Feature Maps",
-          output: "Side-by-Side Visual Interpretability",
-          detail:
-            "Compares spatial attention maps between ResNet-50 and InceptionV3 to validate diagnostic reliability on subtle lesions.",
-        },
-      ],
-    },
-
-    silab: {
-      pattern: "Computer Vision + Full-Stack Web",
-      stages: [
-        {
-          short: "Webcam Feed",
-          title: "Lab Camera Capture",
-          tech: "Browser MediaDevices API",
-          input: "Live Student Face Frame",
-          output: "Captured JPEG Frame Payload",
-          detail:
-            "Captures clear frontal face snapshots directly from the UNISSULA Informatics Lab check-in station with minimal latency.",
-        },
-        {
-          short: "Face Detect",
-          title: "Face Alignment & Cropping",
-          tech: "OpenCV · DeepFace Detector",
-          input: "Raw Camera Frame",
-          output: "Aligned Face ROI Crop",
-          detail:
-            "Locates facial landmarks and normalizes lighting/angle before embedding extraction to reduce false rejections.",
-        },
-        {
-          short: "DeepFace AI",
-          title: "Facial Embedding & Verification",
-          tech: "Python · DeepFace AI",
-          input: "Aligned Face ROI + Registered Profiles",
-          output: "Cosine Similarity Match Result",
-          detail:
-            "Computes deep facial embeddings and verifies identity against enrolled student vectors using a tuned verification threshold.",
-        },
-        {
-          short: "App Workflow",
-          title: "Attendance Rules & Validation",
-          tech: "Web Back-End · REST API",
-          input: "Verified Student ID + Lab Session",
-          output: "Validated Check-In Record",
-          detail:
-            "Prevents duplicate check-ins, maps timestamps to active practicum schedules, and returns instant UI confirmation.",
-        },
-        {
-          short: "DB Sync",
-          title: "Structured Database Migrations",
-          tech: "Relational SQL · Migrations",
-          input: "Attendance & Lab Schedule Entities",
-          output: "Auditable Lab Attendance Reports",
-          detail:
-            "Clean versioned schema migrations linking students, practicum classes, and verified attendance logs for lab administrators.",
-        },
-      ],
-    },
-
-    bertopic: {
-      pattern: "Transformer NLP Pipeline (EECSI 2024)",
-      stages: [
-        {
-          short: "Manuscript",
-          title: "Title & Abstract Ingestion",
-          tech: "Python · Text Cleaning",
-          input: "Raw Research Title & Abstract",
-          output: "Normalized Academic Corpus",
-          detail:
-            "Cleans academic stopwords, LaTeX artifacts, and punctuation while preserving domain-specific technical terminology.",
-        },
-        {
-          short: "Embeddings",
-          title: "Sentence-Transformer Encoding",
-          tech: "BERT / Sentence-Transformers",
-          input: "Cleaned Manuscript Text",
-          output: "Dense Semantic Embedding Vectors",
-          detail:
-            "Captures contextual meaning beyond simple bag-of-words so semantically related research topics cluster together accurately.",
-        },
-        {
-          short: "UMAP + Cluster",
-          title: "Dimensionality Reduction & HDBSCAN",
-          tech: "UMAP · HDBSCAN",
-          input: "High-Dimensional Embeddings",
-          output: "Coherent Density-Based Topic Clusters",
-          detail:
-            "Projects embeddings to lower dimensions while preserving local manifold structure, then discovers natural topic clusters without forcing K.",
-        },
-        {
-          short: "c-TF-IDF",
-          title: "Class-Based Topic Representation",
-          tech: "BERTopic · c-TF-IDF",
-          input: "Clustered Document Groups",
-          output: "Representative Topic Keywords & Weights",
-          detail:
-            "Extracts the most discriminative technical keywords per cluster to make every topic human-interpretable.",
-        },
-        {
-          short: "Venue Rank",
-          title: "Publication Venue Recommendation",
-          tech: "Cosine Similarity · EECSI 2024",
-          input: "Manuscript Topic Vector + Venue Profiles",
-          output: "Top-K Ranked Journals & Conferences",
-          detail:
-            "Matches incoming manuscripts against historical venue topic profiles to recommend the best-fit conferences and journals.",
-        },
-      ],
-    },
-
-    remindme: {
-      pattern: "Full-Stack Productivity Web App",
-      stages: [
-        {
-          short: "UI/UX System",
-          title: "Clean Student Interface",
-          tech: "Figma · HTML/CSS · JS",
-          input: "Academic Workflow Requirements",
-          output: "Responsive Task & Schedule Views",
-          detail:
-            "Designed around student daily routines so upcoming deadlines, exams, and course tasks are scannable at a glance.",
-        },
-        {
-          short: "Sidebar Nav",
-          title: "Modular Sidebar Architecture",
-          tech: "Blade / Component Layout",
-          input: "Multi-Section App Routes",
-          output: "Fast Context Switching (Planner / Courses)",
-          detail:
-            "Persistent sidebar navigation keeps coursework, schedules, and task filters one click away across desktop and mobile.",
-        },
-        {
-          short: "App Logic",
-          title: "CRUD & Deadline State Engine",
-          tech: "PHP · Validation Controllers",
-          input: "Task & Course Form Requests",
-          output: "Validated Persisted Operations",
-          detail:
-            "Handles task prioritization, completion states, and course grouping with strict server-side validation.",
-        },
-        {
-          short: "DB Schema",
-          title: "Normalized Relational Migrations",
-          tech: "SQL · Schema Migrations",
-          input: "Users, Courses & Tasks Relations",
-          output: "Consistent Multi-Table Database",
-          detail:
-            "Clean foreign-key relationships and reproducible migrations make onboarding and schema evolution straightforward.",
+            "Produces confusion matrices, ROC-AUC benchmarks, and side-by-side Grad-CAM heatmaps for peer-reviewed publication.",
         },
       ],
     },
@@ -256,83 +388,122 @@
       pattern: "Data Science & Cloud Back-End",
       stages: [
         {
-          short: "Data Prep",
+          tag: "SQL",
+          entity: "raw_datasets",
+          fields: ["PK record_id", "SQL + Pandas ETL"],
+          rel: "1:N",
           title: "Structured Data Ingestion & SQL",
           tech: "Python · Pandas · SQL",
           input: "Raw Tabular Business Datasets",
-          output: "Cleaned Analytical Feature Tables",
+          output: "Cleaned Feature Tables",
           detail:
-            "Handles missing values, outlier checks, feature scaling, and SQL aggregations for reliable downstream modeling.",
+            "Performs missing-value imputation, outlier checks, scaling, and SQL aggregations for downstream ML pipelines.",
         },
         {
-          short: "ML Modeling",
-          title: "Clustering & Predictive Pipelines",
+          tag: "ML",
+          entity: "kmeans_segments",
+          fields: ["K-Means + Elbow", "Silhouette Score"],
+          rel: "1:N",
+          title: "Unsupervised Clustering Pipeline",
           tech: "Scikit-Learn · K-Means",
           input: "Normalized Feature Matrix",
-          output: "Customer/Data Segments & Metrics",
+          output: "Actionable Customer Segments",
           detail:
-            "Applies unsupervised K-Means segmentation and elbow/silhouette validation completed during the Intelligo Indonesia bootcamp.",
+            "Segments behavioral clusters with elbow and silhouette validation developed during the Intelligo Indonesia track.",
         },
         {
-          short: "Back-End API",
-          title: "RESTful JavaScript Back-End",
+          tag: "API",
+          entity: "rest_services",
+          fields: ["Routes + Auth", "JSON Contracts"],
+          rel: "1:N",
+          title: "Modular JavaScript Back-End API",
           tech: "JavaScript · Node / REST",
-          input: "Client HTTP Requests",
-          output: "Structured JSON Responses",
+          input: "Client HTTP Payloads",
+          output: "Validated JSON Responses",
           detail:
-            "Implements clean routing, request validation, and modular service handlers built during the IDCamp Back-End cohort.",
+            "Implements clean routing, request validation, and service controllers built during the IDCamp Back-End cohort.",
         },
         {
-          short: "AWS Cloud",
-          title: "Cloud Practitioner Architecture",
+          tag: "CLD",
+          entity: "aws_architecture",
+          fields: ["IAM + Compute", "Cloud Storage"],
+          rel: "OUT",
+          title: "AWS Cloud Deployment Blueprint",
           tech: "AWS Cloud Essentials",
-          input: "Application & Data Workloads",
-          output: "Scalable Cloud Deployment Design",
+          input: "App & Data Workloads",
+          output: "Scalable Production Topology",
           detail:
-            "Applies core AWS compute, storage, IAM security, and networking best practices for production-ready software.",
+            "Applies AWS IAM least-privilege security, compute sizing, and storage patterns for reliable cloud deployment.",
         },
       ],
     },
   };
 
+  const resolveCatalogKey = (project) => {
+    const slug = String(project?.slug || "").toLowerCase();
+    const title = String(project?.title || "").toLowerCase();
+    if (ARCH_CATALOG[slug]) return slug;
+    if (title.includes("neurovision")) return "neurovision";
+    if (title.includes("trezva") || slug.includes("trezva")) return "trezva";
+    if (title.includes("pharmatrace") || slug.includes("pharma")) return "pharmatrace";
+    if (title.includes("silab") || slug.includes("silab")) return "silab";
+    if (title.includes("remindme") || slug.includes("remind")) return "remindme";
+    if (title.includes("bertopic") || slug.includes("bertopic")) return "bertopic";
+    if (title.includes("medical") || title.includes("mammography")) return "medical-research";
+    if (title.includes("cloud") || title.includes("aws")) return "cloud-backend";
+    return null;
+  };
+
   const buildFallbackArchitecture = (project) => {
     const isAi = project.filter === "ai";
-    const stack = project.deliverables || (isAi ? "Python · ML Pipeline" : "Full-Stack Web · Database");
+    const stack = project.deliverables || (isAi ? "Python · ML Pipeline" : "Full-Stack Web · SQL");
     if (isAi) {
       return {
         pattern: "Applied AI / ML Pipeline",
         stages: [
           {
-            short: "Data Input",
+            tag: "DATA",
+            entity: "domain_input",
+            fields: ["PK sample_id", "Validated Tensor"],
+            rel: "1:1",
             title: "Dataset Preparation & Cleaning",
             tech: stack,
             input: "Raw Domain Data",
-            output: "Validated Feature Tensor",
-            detail: `Prepares and normalizes input data tailored for ${project.title} to ensure consistent model generalization.`,
+            output: "Normalized Feature Tensor",
+            detail: `Prepares and normalizes input data tailored for ${project.title || "this model"} for consistent generalization.`,
           },
           {
-            short: "Model Core",
-            title: "Model Training & Optimization",
+            tag: "AI",
+            entity: "model_core",
+            fields: ["Trained Weights", "Inference Graph"],
+            rel: "1:1",
+            title: "Model Training & Inference",
             tech: stack,
-            input: "Preprocessed Training Batches",
-            output: "Evaluated Trained Weights",
-            detail: project.summary || "Trains and benchmarks the core ML architecture for high accuracy and reliability.",
+            input: "Preprocessed Feature Batches",
+            output: "Predictions & Confidence",
+            detail: project.summary || "Runs the core ML model with optimized inference and reproducible metrics.",
           },
           {
-            short: "Evaluation",
+            tag: "EVAL",
+            entity: "validation_xai",
+            fields: ["Metrics Audit", "Explainability"],
+            rel: "1:1",
             title: "Validation & Interpretability",
-            tech: "Metrics & Analysis",
-            input: "Hold-Out Test Predictions",
-            output: "Verified Performance Report",
-            detail: "Validates model outputs quantitatively and qualitatively before deployment.",
+            tech: "Evaluation Suite",
+            input: "Test Predictions",
+            output: "Verified Quality Report",
+            detail: "Validates model performance quantitatively and qualitatively before user delivery.",
           },
           {
-            short: "Delivery",
-            title: "Application Integration",
+            tag: "OUT",
+            entity: "client_delivery",
+            fields: ["Interactive UI", "REST / Browser"],
+            rel: "OUT",
+            title: "User-Ready Application Delivery",
             tech: stack,
-            input: "Trained Model Artifacts",
-            output: "User-Ready Inference Output",
-            detail: "Wraps inference cleanly so end-users and stakeholders can interact with predictions seamlessly.",
+            input: "Model Artifacts",
+            output: "Interactive Live Output",
+            detail: "Wraps predictions cleanly so users can inspect results seamlessly across desktop and mobile.",
           },
         ],
       };
@@ -342,34 +513,56 @@
       pattern: "Full-Stack Web Architecture",
       stages: [
         {
-          short: "Interface",
+          tag: "UI",
+          entity: "client_views",
+          fields: ["Responsive UI", "Form Validation"],
+          rel: "1:N",
           title: "Responsive Frontend Layer",
           tech: stack,
           input: "User Interactions",
-          output: "Validated UI Requests",
-          detail: `Delivers a clean, responsive user experience for ${project.title} across desktop and mobile viewports.`,
+          output: "Validated HTTP Requests",
+          detail: `Delivers a clean, responsive user interface for ${project.title || "this app"} on mobile and desktop.`,
         },
         {
-          short: "App Logic",
-          title: "Back-End Controllers & Services",
+          tag: "API",
+          entity: "app_services",
+          fields: ["Controllers", "Auth & Rules"],
+          rel: "1:N",
+          title: "Back-End Controllers & Logic",
           tech: stack,
-          input: "HTTP / API Payloads",
-          output: "Business Logic & Validation",
-          detail: project.summary || "Processes core application workflows with clean separation of concerns.",
+          input: "HTTP / JSON Payloads",
+          output: "Validated Domain Operations",
+          detail: project.summary || "Processes core business workflows with clean separation of concerns.",
         },
         {
-          short: "Persistence",
-          title: "Structured Database Layer",
-          tech: "SQL / Migrations",
-          input: "Validated Domain Entities",
-          output: "Consistent Stored Records",
-          detail: "Maintains data integrity, fast queries, and reproducible schema structure.",
+          tag: "DB",
+          entity: "sql_database",
+          fields: ["PK / FK Schema", "Migrations"],
+          rel: "1:N",
+          title: "Relational Database Layer",
+          tech: "SQL · Schema Migrations",
+          input: "Domain Entities",
+          output: "Consistent Persisted Records",
+          detail: "Maintains relational integrity, indexed queries, and reproducible migrations.",
+        },
+        {
+          tag: "OUT",
+          entity: "live_deploy",
+          fields: ["Edge HTTPS", "CI/CD Sync"],
+          rel: "OUT",
+          title: "Production Deployment",
+          tech: "Cloud Hosting",
+          input: "Built App Artifacts",
+          output: "Fast Live Web Endpoint",
+          detail: "Deployed with automated CI/CD, HTTPS, and responsive edge caching.",
         },
       ],
     };
   };
 
   const panel = document.getElementById("projectArchPanel");
+  const erdStage = document.getElementById("archErdStage");
+  const erdSvg = document.getElementById("archErdSvg");
   const flowTrack = document.getElementById("archFlowTrack");
   const patternBadge = document.getElementById("archPatternBadge");
   const nodeStep = document.getElementById("archNodeStep");
@@ -381,7 +574,7 @@
   const tabBtns = document.querySelectorAll("[data-modal-tab]");
   const overviewPanel = document.getElementById("modalOverviewPanel");
 
-  if (!panel || !flowTrack) return;
+  if (!panel || !flowTrack || !erdStage || !erdSvg) return;
 
   let currentArch = null;
   let activeStageIndex = 0;
@@ -393,23 +586,133 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
 
+  // Dynamically draw animated SVG ERD connectors linking node i -> node i+1
+  const drawErdConnectors = () => {
+    if (!currentArch || panel.classList.contains("hidden")) return;
+    const stageRect = erdStage.getBoundingClientRect();
+    if (!stageRect.width || !stageRect.height) return;
+
+    const nodes = Array.from(flowTrack.querySelectorAll(".arch-erd-node"));
+    const w = Math.round(stageRect.width);
+    const h = Math.round(stageRect.height);
+
+    erdSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    erdSvg.setAttribute("width", String(w));
+    erdSvg.setAttribute("height", String(h));
+
+    const parts = [];
+    parts.push(`
+      <defs>
+        <marker id="erdArrowIdle" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" class="arch-erd-arrow-idle" />
+        </marker>
+        <marker id="erdArrowActive" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" class="arch-erd-arrow-active" />
+        </marker>
+      </defs>
+    `);
+
+    for (let i = 0; i < nodes.length - 1; i++) {
+      const a = nodes[i].getBoundingClientRect();
+      const b = nodes[i + 1].getBoundingClientRect();
+
+      const ax1 = a.left - stageRect.left;
+      const ax2 = a.right - stageRect.left;
+      const ay1 = a.top - stageRect.top;
+      const ay2 = a.bottom - stageRect.top;
+      const acx = (ax1 + ax2) / 2;
+      const acy = (ay1 + ay2) / 2;
+
+      const bx1 = b.left - stageRect.left;
+      const bx2 = b.right - stageRect.left;
+      const by1 = b.top - stageRect.top;
+      const by2 = b.bottom - stageRect.top;
+      const bcx = (bx1 + bx2) / 2;
+      const bcy = (by1 + by2) / 2;
+
+      const sameRow = Math.abs(acy - bcy) < 28;
+      let d = "";
+      let lx = 0;
+      let ly = 0;
+      let sx = 0;
+      let sy = 0;
+
+      if (sameRow && bx1 >= ax2 - 4) {
+        // Left -> Right horizontal connector
+        sx = ax2 + 2;
+        sy = acy;
+        const ex = bx1 - 4;
+        const ey = bcy;
+        const mid = (sx + ex) / 2;
+        d = `M ${sx} ${sy} C ${mid} ${sy}, ${mid} ${ey}, ${ex} ${ey}`;
+        lx = mid;
+        ly = (sy + ey) / 2 - 8;
+      } else if (sameRow && ax1 >= bx2 - 4) {
+        // Right -> Left horizontal connector (serpentine row 2)
+        sx = ax1 - 2;
+        sy = acy;
+        const ex = bx2 + 4;
+        const ey = bcy;
+        const mid = (sx + ex) / 2;
+        d = `M ${sx} ${sy} C ${mid} ${sy}, ${mid} ${ey}, ${ex} ${ey}`;
+        lx = mid;
+        ly = (sy + ey) / 2 - 8;
+      } else {
+        // Row-to-row smooth orthogonal/S-curve drop from bottom of A to top of B
+        sx = acx;
+        sy = ay2 + 2;
+        const ex = bcx;
+        const ey = by1 - 4;
+        const midY = (sy + ey) / 2;
+        d = `M ${sx} ${sy} C ${sx} ${midY}, ${ex} ${midY}, ${ex} ${ey}`;
+        lx = (sx + ex) / 2;
+        ly = midY - 6;
+      }
+
+      const isActiveEdge = i === activeStageIndex || i + 1 === activeStageIndex;
+      const relText = currentArch.stages[i]?.rel || "1:N";
+      const pathId = `erdPath_${i}`;
+
+      parts.push(`
+        <g class="arch-erd-edge ${isActiveEdge ? "is-active" : ""}">
+          <path class="arch-erd-line-bg" d="${d}" />
+          <path id="${pathId}" class="arch-erd-line-flow" d="${d}" marker-end="url(#${isActiveEdge ? "erdArrowActive" : "erdArrowIdle"})" />
+          <circle class="arch-erd-start-dot" cx="${sx}" cy="${sy}" r="3" />
+          <circle class="arch-erd-pulse-dot" r="${isActiveEdge ? "3.2" : "2.4"}">
+            <animateMotion dur="${isActiveEdge ? "1.6s" : "2.5s"}" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1">
+              <mpath href="#${pathId}" />
+            </animateMotion>
+          </circle>
+          ${relText && relText !== "OUT" ? `
+            <rect class="arch-erd-rel-bg" x="${lx - 13}" y="${ly - 7}" width="26" height="14" rx="7" />
+            <text class="arch-erd-rel-txt" x="${lx}" y="${ly + 3.2}" text-anchor="middle">${escapeHtml(relText)}</text>
+          ` : ""}
+        </g>
+      `);
+    }
+
+    erdSvg.innerHTML = parts.join("");
+  };
+
   const selectStage = (idx) => {
     if (!currentArch || !currentArch.stages[idx]) return;
     activeStageIndex = idx;
     const stage = currentArch.stages[idx];
 
-    flowTrack.querySelectorAll(".arch-node").forEach((btn) => {
+    flowTrack.querySelectorAll(".arch-erd-node").forEach((btn) => {
       const active = Number(btn.dataset.stageIdx) === idx;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
 
-    if (nodeStep) nodeStep.textContent = `STAGE 0${idx + 1} / 0${currentArch.stages.length}`;
+    if (nodeStep) nodeStep.textContent = `${stage.tag || "NODE"} · ${stage.entity}`;
     if (nodeTitle) nodeTitle.textContent = stage.title;
     if (nodeTech) nodeTech.textContent = stage.tech;
     if (nodeInput) nodeInput.textContent = stage.input;
     if (nodeOutput) nodeOutput.textContent = stage.output;
     if (nodeDetail) nodeDetail.textContent = stage.detail;
+
+    window.requestAnimationFrame(drawErdConnectors);
   };
 
   const renderFlow = () => {
@@ -418,13 +721,24 @@
 
     flowTrack.innerHTML = currentArch.stages
       .map((stage, i) => {
-        const connector = i < currentArch.stages.length - 1 ? '<span class="arch-connector" aria-hidden="true">→</span>' : "";
+        const fieldsHtml = (stage.fields || [])
+          .slice(0, 2)
+          .map((f) => `<span class="arch-erd-field">${escapeHtml(f)}</span>`)
+          .join("");
         return `
-          <button type="button" class="arch-node ${i === 0 ? "is-active" : ""}" role="tab" aria-selected="${i === 0 ? "true" : "false"}" data-stage-idx="${i}">
-            <span class="arch-node-num">0${i + 1}</span>
-            <strong>${escapeHtml(stage.short)}</strong>
+          <button
+            type="button"
+            class="arch-erd-node ${i === 0 ? "is-active" : ""}"
+            role="tab"
+            aria-selected="${i === 0 ? "true" : "false"}"
+            data-stage-idx="${i}"
+          >
+            <span class="arch-erd-node-head">
+              <span class="arch-erd-tag">${escapeHtml(stage.tag || "NODE")}</span>
+              <strong class="arch-erd-entity">${escapeHtml(stage.entity || stage.short)}</strong>
+            </span>
+            <span class="arch-erd-fields">${fieldsHtml}</span>
           </button>
-          ${connector}
         `;
       })
       .join("");
@@ -441,10 +755,16 @@
     });
     overviewPanel?.classList.toggle("hidden", isArch);
     panel.classList.toggle("hidden", !isArch);
+    if (isArch) {
+      window.requestAnimationFrame(() => {
+        drawErdConnectors();
+        window.setTimeout(drawErdConnectors, 120);
+      });
+    }
   };
 
   flowTrack.addEventListener("click", (e) => {
-    const btn = e.target.closest(".arch-node");
+    const btn = e.target.closest(".arch-erd-node");
     if (!btn) return;
     selectStage(Number(btn.dataset.stageIdx));
   });
@@ -453,10 +773,19 @@
     btn.addEventListener("click", () => setActiveTab(btn.dataset.modalTab));
   });
 
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => {
+      if (!panel.classList.contains("hidden")) {
+        drawErdConnectors();
+      }
+    }).observe(erdStage);
+  }
+  window.addEventListener("resize", drawErdConnectors, { passive: true });
+
   window.ProjectArchitecture = {
     load(project) {
-      const slug = String(project?.slug || "").toLowerCase();
-      currentArch = ARCH_CATALOG[slug] || buildFallbackArchitecture(project || {});
+      const key = resolveCatalogKey(project);
+      currentArch = key ? ARCH_CATALOG[key] : buildFallbackArchitecture(project || {});
       renderFlow();
       setActiveTab("overview");
     },
